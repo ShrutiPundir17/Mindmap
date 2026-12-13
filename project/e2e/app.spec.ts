@@ -19,12 +19,8 @@ async function openEmailLink(page: Page, email: string, subject: RegExp) {
   await page.goto(link);
 }
 
-async function inMenu(page: Page, role: 'link' | 'button', name: string) {
-  const menu = page.getByRole('button', { name: 'Open menu' });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation').getByRole(role, { name, exact: true }).click();
-}
-const goTo = (page: Page, name: string) => inMenu(page, 'link', name);
+const goTo = (page: Page, name: string) =>
+  page.getByRole('banner').getByRole('link', { name, exact: true }).click();
 
 async function signIn(page: Page, email: string, password: string) {
   await page.getByLabel('Email Address').fill(email);
@@ -116,7 +112,8 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
   });
 
   await test.step('reset the password by email', async () => {
-    await inMenu(page, 'button', 'Sign Out');
+    await goTo(page, 'Profile');
+    await page.getByRole('button', { name: 'Sign Out' }).click();
     await page.getByRole('button', { name: 'Forgot your password?' }).click();
     await page.getByLabel('Email Address').fill(email);
     await page.getByRole('button', { name: 'Email me a reset link' }).click();

@@ -34,19 +34,23 @@ void main() {
   vec3 color = mix(main_ * main_, near_ * near_, smoothstep(-0.5, 0.6, a));
   color = sqrt(mix(color, far_ * far_, smoothstep(-0.25, 0.85, b)));
 
-  // Lit from within: a dim heart, bright folds and a bright skin.
-  vec3 sun = normalize(vec3(-0.4 + light.x, 0.6 + light.y, 0.55));
-  float day = max(dot(n, sun), 0.0);
+  color = mix(color, vec3(0.86, 0.87, 1.0), 0.52);
+
+  // A pearl: pale skin, soft shade underneath, and thin bands of colour.
+  vec3 sun = normalize(vec3(-0.4 + light.x, 0.65 + light.y, 0.55));
+  float day = dot(n, sun) * 0.5 + 0.5;
   float threads = pow(1.0 - abs(noise(s * 1.15 + fold * 0.9)), 4.5);
-  float shine = 0.5 + day * 0.42 + threads * 0.2 * (0.35 + day) + pow(rim, 1.8) * 0.6;
-  color *= shine;
-  color += mix(near_, vec3(1.0, 0.95, 0.88), 0.55) * pow(rim, 4.0) * (0.25 + day * 1.1);
-  color += vec3(1.0, 0.96, 0.9) * pow(max(dot(reflect(-sun, n), vec3(0.0, 0.0, 1.0)), 0.0), 6.0) * 0.16;
+  color *= mix(vec3(0.7, 0.72, 0.92), vec3(1.08), day);
+  color += threads * 0.16;
+  vec3 film = 0.5 + 0.5 * cos(6.2832 * (z * 1.2 + vec3(0.0, 0.33, 0.62)) + a * 2.0);
+  color = mix(color, film, 0.14 * rim);
+  color = mix(color, vec3(1.0), pow(rim, 2.2) * 0.75);
+  color += pow(max(dot(reflect(-sun, n), vec3(0.0, 0.0, 1.0)), 0.0), 22.0) * 0.55;
 
   float edge = smoothstep(radius, radius - 5.0 / min(size.x, size.y), len);
   float away = max(len - radius, 0.0);
-  float glow = (exp(-away * 11.0) * 0.4 + exp(-away * 3.5) * 0.2) * smoothstep(1.0, 0.72, len);
-  gl_FragColor = vec4(mix(main_ * glow, color, edge), mix(glow * 0.8, 1.0, edge));
+  float glow = exp(-away * 7.0) * 0.6 * smoothstep(1.0, 0.7, len);
+  gl_FragColor = vec4(mix(mix(main_, vec3(0.9, 0.9, 1.0), 0.55) * glow, min(color, 1.0), edge), mix(glow, 1.0, edge));
 }`;
 
 type Color = [number, number, number];

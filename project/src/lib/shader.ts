@@ -96,10 +96,12 @@ export function runShader(canvas: HTMLCanvasElement, { fragment, scale, uniforms
   let last = 0;
   let time = 20; // Skips the first moments, when the noise is at its plainest.
   let isSeen = true;
+  let quality = 1;
+  let slowness = 0; // Goes up with late frames and down with timely ones.
 
   const draw = (delta: number) => {
     time += delta;
-    const ratio = Math.min(window.devicePixelRatio || 1, 2) * scale;
+    const ratio = Math.min(window.devicePixelRatio || 1, 2) * scale * quality;
     const width = Math.max(1, Math.round(canvas.clientWidth * ratio));
     const height = Math.max(1, Math.round(canvas.clientHeight * ratio));
     if (canvas.width !== width || canvas.height !== height) {
@@ -116,7 +118,14 @@ export function runShader(canvas: HTMLCanvasElement, { fragment, scale, uniforms
   const loop = (now: number) => {
     frame = requestAnimationFrame(loop);
     if (!isSeen || now - last < 30) return; // About 30 a second is smooth enough, and saves battery.
-    draw(last ? Math.min((now - last) / 1000, 0.1) : 0);
+    const gap = last ? now - last : 0;
+    draw(Math.min(gap / 1000, 0.1));
+    // A device that cannot keep up gets a softer picture instead of a jerky one.
+    slowness = gap > 55 && gap < 500 ? slowness + 1 : Math.max(0, slowness - 0.5);
+    if (slowness > 12 && quality > 0.4) {
+      quality *= 0.75;
+      slowness = 0;
+    }
     last = now;
   };
 

@@ -80,7 +80,7 @@ describe('helplines', () => {
     localStorage.setItem('mindmate_country', 'US');
     const app = renderApp('/emergency');
     await pageTitle('Crisis Support');
-    await screen.findByRole('button', { name: 'Sign Out' }); // The page shows before sign-in finishes.
+    await screen.findByRole('navigation', { name: 'Main' }); // The page shows before sign-in finishes.
     expect(link('911').getAttribute('href')).toBe('tel:911');
 
     fireEvent.change(screen.getByLabelText('Helplines for'), { target: { value: 'IN' } });
@@ -160,26 +160,15 @@ describe('deleting', () => {
 });
 
 describe('getting around', () => {
-  const menu = () => document.getElementById('menu')!;
-
-  it('opens the phone menu, and closes it with Escape or by going to a page', async () => {
+  it('moves to the top of each page, and says which one it is', async () => {
     signedIn();
     renderApp('/chat');
     await pageTitle('Companion chat');
-    const open = button('Open menu');
-    fireEvent.click(open);
-    expect(open.getAttribute('aria-expanded')).toBe('true');
-    expect(document.activeElement).toBe(menu());
-    expect(document.getElementById('main')!.hasAttribute('inert')).toBe(true);
-
-    fireEvent.keyDown(window, { key: 'Escape' });
-    expect(open.getAttribute('aria-expanded')).toBe('false');
-    expect(document.activeElement).toBe(open);
-
-    fireEvent.click(open);
-    fireEvent.click(within(menu()).getByRole('link', { name: 'Habits' }));
+    const menu = within(screen.getByRole('navigation', { name: 'Main' }));
+    expect(menu.getByRole('link', { name: 'Chat' }).getAttribute('aria-current')).toBe('page');
+    fireEvent.click(menu.getByRole('link', { name: 'Habits' }));
     await pageTitle('Habits');
-    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.getByRole('link', { name: 'Habits' }).getAttribute('aria-current')).toBe('page');
     expect(document.activeElement).toBe(document.getElementById('main'));
     expect(document.title).toBe('Habits | MindMate');
   });
@@ -252,6 +241,7 @@ describe('accounts', () => {
     await pageTitle('Habits');
     fireEvent.click(button('Add Morning Meditation'));
     await screen.findByText('0/1');
+    fireEvent.click(screen.getByRole('link', { name: 'Profile' }));
     fireEvent.click(button('Sign Out'));
 
     await screen.findByRole('button', { name: 'Sign In' });
@@ -264,7 +254,7 @@ describe('accounts', () => {
 
     type('Enter your password', 'correct horse');
     fireEvent.click(button('Sign In'));
-    await pageTitle('Habits');
+    fireEvent.click(await screen.findByRole('link', { name: 'Habits' }));
     expect(await screen.findByText('0/1')).toBeTruthy();
   });
 

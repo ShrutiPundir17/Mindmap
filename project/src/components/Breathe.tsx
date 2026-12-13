@@ -48,7 +48,9 @@ export default function Breathe({ onClose }: { onClose: () => void }) {
               }
         }
       >
-        <Orb score={8} intensity={1} />
+        <i />
+        <i />
+        <Orb score={5} intensity={1} />
       </div>
       <p className="breathe-step" role="status">{isWaiting ? 'Get comfortable' : step.name}</p>
       <p className="breathe-count" aria-hidden="true">{isWaiting ? '' : step.seconds - into}</p>
