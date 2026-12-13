@@ -4,6 +4,12 @@ import react from '@vitejs/plugin-react';
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  define: {
+    // The commit being released, so error reports say which version broke.
+    __APP_VERSION__: JSON.stringify(process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'),
+  },
+  // The code is public anyway, and this turns a reported position into a line.
+  build: { sourcemap: true },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },

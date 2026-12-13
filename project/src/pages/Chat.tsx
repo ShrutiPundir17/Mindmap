@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
+import CareNotice from '../components/CareNotice';
 import CrisisHotlines from '../components/CrisisHotlines';
 import { generateReply } from '../lib/chatReply';
 import { LIMITS, type ChatMessage as Message } from '../lib/types';
@@ -316,6 +317,7 @@ export default function Chat() {
               <Send size={20} />
             </button>
           </div>
+          <div style={{ marginTop: 'var(--space-2)' }}><CareNotice /></div>
         </div>
       </div>
 

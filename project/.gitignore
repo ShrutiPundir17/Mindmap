@@ -27,3 +27,7 @@ dist-ssr
 # Supabase CLI
 supabase/.temp
 supabase/.branches
+
+# Playwright
+test-results
+playwright-report

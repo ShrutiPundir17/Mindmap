@@ -1,4 +1,6 @@
 import type { AuthError, Session } from '@supabase/supabase-js';
+import { toReport } from './errorReport';
+import { POLICY_DATE } from './policy';
 import { emailLinkFailed, openedFromPasswordReset, supabase } from './supabase';
 import type { ChatMessage, Habit, MoodEntry, User, UserData } from './types';
 
@@ -56,7 +58,7 @@ export async function signUp(email: string, password: string, name: string): Pro
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { name }, emailRedirectTo: window.location.origin },
+    options: { data: { name, policy_accepted: POLICY_DATE }, emailRedirectTo: window.location.origin },
   });
   checkAuth(error);
   return !data.session;
@@ -79,10 +81,23 @@ export async function updatePassword(password: string) {
   checkAuth((await supabase.auth.updateUser({ password })).error);
 }
 
+// Counts an error, without anything personal. Never throws, and needs no sign-in.
+export function reportError(error: unknown, code?: string) {
+  const report = toReport(error, code);
+  if (!report || !import.meta.env.PROD) return;
+  supabase
+    .rpc('report_error', {
+      error_kind: report.kind, error_page: report.page, error_place: report.place, app_version: report.version,
+    })
+    .then(() => {}, () => {});
+}
+
 // Data ----------------------------------------------------------------------
 
-function check(result: { error: { message: string } | null }) {
+function check(result: { error: { message: string; code?: string } | null }) {
   if (!result.error) return;
+  // There is no code when the connection failed, which is not a fault in the app.
+  if (result.error.code) reportError(new Error(), result.error.code);
   console.error('Request failed:', result.error.message);
   throw new Error('Something went wrong. Check your connection and try again.');
 }

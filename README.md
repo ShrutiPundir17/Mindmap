@@ -1,88 +1,70 @@
-Live Link : https://mindmap-prod.vercel.app
-🚀 Overview
-MindMate is a full-stack AI-powered mental wellness companion designed to support users through journaling, smart suggestions, and anonymous support. It brings together the power of conversational AI, real-time mood analysis, community connection, and intelligent habit-building to provide a non-clinical, accessible tool for mental wellbeing.
+# MindMate
 
-🌟 Features
-🤖 AI Chat Companion
-Chat with a supportive AI trained for mood-based, empathetic, non-clinical conversation using LLMs like OpenAI or open-source models.
+A self-care web app for tracking moods, building habits, and finding crisis support.
 
-📈 Mood Tracker & Visualizations
-Analyze mood trends from text, journaling, and voice input. Visual dashboards help users reflect over time.
+**Live: https://mindmap-prod.vercel.app**
 
-🧘‍♀️ Habit Builder & Smart Suggestions
-Personalized mindfulness tips, music, breaks, and routines based on mood patterns and behavioral insights.
+> MindMate is not medical advice or a substitute for professional care. If you are in crisis, find a helpline at [findahelpline.com](https://findahelpline.com) or call your local emergency number.
 
-🫂 Anonymous Support Rooms
-Engage in real-time, anonymous group chats based on shared moods or interests.
+![Mood tracker with a chart of daily moods](docs/mood-tracker.png)
 
-🚨 Emergency Protocol
-NLP detects distress signals and initiates emergency alerts or connects with mental health hotlines.
+<p>
+  <img src="docs/phone-habits.png" width="260" alt="Habits on a phone">
+  <img src="docs/phone-emergency.png" width="260" alt="Crisis helplines on a phone">
+</p>
 
-⌚ Wearable Integration (Optional)
-Pull heart rate, sleep, and stress data from APIs like Fitbit or Apple Health for enhanced insights.
+## What it does
 
-![Screenshot 2025-06-15 223222](https://github.com/user-attachments/assets/bf6b551d-7aae-4378-a51d-ffd7fe745008)
-![Screenshot 2025-06-15 223249](https://github.com/user-attachments/assets/5fedde82-05b8-44ee-94ff-2bd4005ca087)
-![Screenshot 2025-06-15 222507](https://github.com/user-attachments/assets/1c171d18-87e2-4b79-9207-35dc9a8de1ad)
-![Screenshot 2025-06-15 222515](https://github.com/user-attachments/assets/d6a4d354-b1de-4a9d-9b32-7b6c8620b579)
-![Screenshot 2025-06-15 222536](https://github.com/user-attachments/assets/8ac241ae-0902-4e1f-b709-6ad31a0c0493)
+- **Mood tracker:** log a mood with notes, and see a chart over 7, 30 or 90 days.
+- **Habits:** tick off daily habits, keep streaks, and see which habits go along with better moods.
+- **Chat:** supportive replies, prepared in advance. It is not connected to an AI model yet.
+- **Crisis support:** helplines for Australia, Canada, India, Ireland, New Zealand, the UK and the US, and a worldwide finder elsewhere. The chat shows them when a message mentions suicide or self-harm. No account needed.
+- **Privacy:** each account can reach only its own records. People can download or delete everything, and nothing tracks them.
 
-🛠️ Tech Stack
-Frontend:
+The Support page is a labelled preview. Group rooms won't open until there are people to moderate them.
 
-React
+## Built with
 
-Tailwind CSS
+React, TypeScript and Vite, with [Supabase](https://supabase.com) for accounts and data, hosted on Vercel.
 
-Framer Motion
+## Run it
 
-Backend:
+You need Node 26. Everything is in the `project` folder.
 
-Node.js
+```sh
+cd project
+npm ci
+npm run dev
+```
 
-Express.js
+**This uses the live database.** To work on a local copy instead, install Docker, run `npx supabase start`, and put the address and publishable key it prints in `project/.env.local`:
 
-MongoDB
+```sh
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_PUBLISHABLE_KEY=...
+```
 
-AI/NLP:
+## Test it
 
-OpenAI API / LangChain / Hugging Face Transformers
+| Command | Checks |
+| --- | --- |
+| `npm test` | The app and the database's privacy rules. Needs no network. |
+| `npm run typecheck` and `npm run lint` | The code itself |
+| `npm run test:e2e` | Whole journeys in a browser, from sign-up to deleting the account. Needs the local Supabase above, its address and key as `SUPABASE_URL` and `SUPABASE_KEY`, and `npx playwright install chromium`. |
 
-Whisper (for voice journaling)
+GitHub runs all of these on every pull request.
 
-Authentication:
+## Release it
 
-Firebase / Auth0
+Merging to `main` updates the live site. Database changes are separate: apply new files in `project/supabase/migrations` to the live project before merging code that needs them.
 
-Real-Time:
+**When the app breaks** for someone, the `app_errors` table counts it: the type of error, the page, the place in the code and the release. Look at it in the Supabase dashboard. It never holds anything people wrote.
 
-Socket.IO (for chat)
+## Change it with care
 
-DevOps & Deployment:
+- `src/lib/helplines.ts`: check every number against an official source, and recheck them all from time to time.
+- `src/lib/crisis.ts`: the words that bring up helplines. Showing them too often is fine. Missing someone is not. English only for now.
+- `src/pages/Privacy.tsx`: must always match what the app really does. Update it, and the date in `src/lib/policy.ts`, whenever what is stored or shared changes.
+- Never log or report what people write.
 
-Docker
-
-GitHub Actions
-
-Vercel / Render
-
-💡 Why MindMate?
-Tackles a growing global mental health challenge
-
-Blends full-stack engineering, AI/NLP, and real-time systems
-
-Promotes social good, empathy, and self-care
-
-Designed with real-world deployment, open-source contribution, and monetization (freemium) in mind
-
-📦 Future Add-ons
-🗣️ Voice journaling with Whisper AI
-
-📚 RAG (Retrieval-Augmented Generation) for personalized content
-
-🔐 End-to-end encrypted personal journaling
-
-🧑‍⚕️ Therapist dashboard (for clinical extensions, if needed)
-
-🤝 Contribute
-MindMate is open to contributions for social good. If you're passionate about mental wellness, LLMs, or full-stack dev, feel free to open issues or PRs!
+Ideas and fixes are welcome as issues or pull requests.

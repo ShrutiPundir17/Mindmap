@@ -53,6 +53,25 @@ describe('pages', () => {
   });
 });
 
+describe('without an account', () => {
+  it.each([
+    ['/emergency', 'Crisis Support'],
+    ['/privacy', 'Privacy policy'],
+  ])('%s can be read', async (path, heading) => {
+    server.control.isOffline = true;
+    renderApp(path);
+    expect(await pageTitle(heading)).toBeTruthy();
+    expect(screen.queryByPlaceholderText('Enter your email')).toBeNull();
+  });
+
+  it('other pages ask for a sign-in, and link to both', async () => {
+    renderApp('/mood');
+    await screen.findByRole('button', { name: 'Sign In' });
+    expect(screen.getByRole('link', { name: 'crisis support' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Privacy policy' })).toBeTruthy();
+  });
+});
+
 describe('helplines', () => {
   const link = (name: string | RegExp) => screen.getByRole('link', { name });
 
@@ -163,6 +182,10 @@ describe('accounts', () => {
     type('Enter your email', EMAIL);
     type('Enter your password', 'correct horse');
     type('Confirm your password', 'correct horse');
+    fireEvent.click(button('Create Account'));
+    // Nothing happens without agreeing to the privacy policy.
+    expect(server.accountExists(EMAIL)).toBe(false);
+    fireEvent.click(screen.getByRole('checkbox', { name: /18 or over, and I agree/ }));
     fireEvent.click(button('Create Account'));
   }
 

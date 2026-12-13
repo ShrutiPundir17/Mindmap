@@ -13,6 +13,7 @@ import {
   Heart
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { Link } from 'react-router-dom';
 import { averageMoodScore } from '../lib/moods';
 import { LIMITS } from '../lib/types';
 
@@ -481,6 +482,9 @@ export default function Profile() {
                 <Download size={18} />
                 Export My Data
               </button>
+              <p style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
+                What is stored, and who can see it: <Link to="/privacy">privacy policy</Link>
+              </p>
               <button className="btn" onClick={() => setIsDeleting(!isDeleting)} style={{ 
                 justifyContent: 'flex-start',
                 background: 'var(--error-600)',

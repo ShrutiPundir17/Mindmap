@@ -1,0 +1,13 @@
+# For the copy of Supabase that runs on a developer's machine and in CI.
+# Never run `supabase config push`: the live project has its own settings.
+project_id = "mindmate"
+
+[auth]
+site_url = "http://localhost:4173"
+additional_redirect_urls = ["http://localhost:4173"]
+minimum_password_length = 8
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true # As on the live site.
+max_frequency = "1s"
