@@ -6,7 +6,7 @@ export default function CountryPicker() {
   const id = useId();
   return (
     <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
-      <label htmlFor={id} style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-700)' }}>
+      <label htmlFor={id}>
         Helplines for
       </label>
       <select

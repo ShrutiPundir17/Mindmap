@@ -16,6 +16,7 @@ A self-care web app for tracking moods, building habits, and finding crisis supp
 ## What it does
 
 - **Mood tracker:** log a mood with notes, and see a chart over 7, 30 or 90 days.
+- **Breathing exercise:** a full-screen orb to breathe along with, from the home page.
 - **Habits:** tick off daily habits, keep streaks, and see which habits go along with better moods.
 - **Chat:** supportive replies, prepared in advance. It is not connected to an AI model yet.
 - **Crisis support:** helplines for Australia, Canada, India, Ireland, New Zealand, the UK and the US, and a worldwide finder elsewhere. The chat shows them when a message mentions suicide or self-harm. No account needed.

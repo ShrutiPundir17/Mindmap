@@ -1,423 +1,120 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { formatDistanceToNow } from 'date-fns';
+import { ArrowRight, MessageCircle, Plus, Users, Wind } from 'lucide-react';
+import Breathe from '../components/Breathe';
+import HabitTick from '../components/HabitTick';
+import Orb from '../components/Orb';
+import Week from '../components/Week';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
-import { averageMoodScore, findMood } from '../lib/moods';
-import { 
-  Target, 
-  MessageCircle,
-  Smile,
-  Award,
-  Activity,
-  Users,
-  Plus,
-  ArrowRight
-} from 'lucide-react';
+import { findMood } from '../lib/moods';
+import { useToday } from '../lib/useToday';
+
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export default function Dashboard() {
-  const { state } = useApp();
+  const { state, toggleHabit } = useApp();
   const { state: authState } = useAuth();
+  const today = useToday();
+  const [isBreathing, setIsBreathing] = useState(false);
   const { moods, habits } = state;
-  const user = authState.user!;
-
-  const completedHabits = habits.filter(h => h.completed).length;
-  const totalHabits = habits.length;
-  const recentMood = moods[0];
-  const avgMoodScore = Math.round(averageMoodScore(moods) ?? 0);
-
-  const quickStats = [
-    {
-      label: 'Mood Score',
-      value: avgMoodScore || '–',
-      max: avgMoodScore ? 10 : null,
-      icon: Smile,
-      color: 'var(--success-500)',
-      bgColor: 'var(--success-50)',
-    },
-    {
-      label: 'Habits Today',
-      value: completedHabits,
-      max: totalHabits || null,
-      icon: Target,
-      color: 'var(--primary-500)',
-      bgColor: 'var(--primary-50)',
-    },
-    {
-      label: 'Streak Days',
-      value: habits.length > 0 ? Math.max(...habits.map(h => h.streak)) : 0,
-      max: null,
-      icon: Award,
-      color: 'var(--warning-500)',
-      bgColor: 'var(--warning-50)',
-    },
-    {
-      label: 'Check-ins',
-      value: moods.length,
-      max: null,
-      icon: Activity,
-      color: 'var(--secondary-500)',
-      bgColor: 'var(--secondary-50)',
-    },
-  ];
-
-  const quickActions = [
-    {
-      title: 'Companion Chat',
-      description: 'Talk about how you\'re feeling',
-      link: '/chat',
-      icon: MessageCircle,
-      color: 'var(--primary-500)',
-    },
-    {
-      title: 'Track Mood',
-      description: 'Log your current mood',
-      link: '/mood',
-      icon: Smile,
-      color: 'var(--success-500)',
-    },
-    {
-      title: 'Build Habits',
-      description: 'Create healthy routines',
-      link: '/habits',
-      icon: Target,
-      color: 'var(--warning-500)',
-    },
-    {
-      title: 'Support Rooms',
-      description: 'Preview group support',
-      link: '/support',
-      icon: Users,
-      color: 'var(--secondary-500)',
-    },
-  ];
-
+  const latest = moods[0];
   const isNewUser = moods.length === 0 && habits.length === 0;
+  const done = habits.filter(habit => habit.completed).length;
 
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div style={{ marginBottom: 'var(--space-8)' }}>
-        <h1 style={{ 
-          fontSize: 'var(--font-size-4xl)',
-          fontWeight: '700',
-          marginBottom: 'var(--space-2)',
-          background: 'var(--gradient-primary)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-        }}>
-          Welcome back, {user.name}! <span style={{ WebkitTextFillColor: 'initial' }}>👋</span>
-        </h1>
-        <p style={{ 
-          fontSize: 'var(--font-size-lg)',
-          color: 'var(--neutral-600)',
-          margin: 0,
-        }}>
-          {isNewUser 
-            ? "Let's start your wellness journey together" 
-            : "Here's how you're doing today"
-          }
-        </p>
-      </div>
-
-      {/* New User Welcome */}
-      {isNewUser && (
-        <div className="card" style={{
-          marginBottom: 'var(--space-8)',
-          background: 'var(--gradient-primary)',
-          color: 'white',
-          textAlign: 'center',
-        }}>
-          <h2 style={{ marginBottom: 'var(--space-4)', color: 'white' }}>
-            🎉 Welcome to MindMate!
-          </h2>
-          <p style={{ 
-            fontSize: 'var(--font-size-lg)',
-            marginBottom: 'var(--space-6)',
-            opacity: 0.9,
-          }}>
-            You're taking the first step towards better mental wellness. Let's get you started with some simple actions.
+    <div className="page">
+      <section className="hero">
+        <div className="hero-text">
+          <h1 className="display">
+            {greeting()}, <span className="hero-name">{authState.user!.name}</span>
+          </h1>
+          <p className="lead">
+            {isNewUser
+              ? "Let's start your wellness journey. This orb will change with how you feel."
+              : latest
+                ? `You felt ${latest.mood} ${formatDistanceToNow(latest.timestamp, { addSuffix: true })}. How is it now?`
+                : 'How are you feeling right now?'}
           </p>
-          <div style={{ display: 'flex', gap: 'var(--space-4)', justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link 
-              to="/mood" 
-              className="btn"
-              style={{
-                background: 'white',
-                color: 'var(--primary-700)',
-                fontWeight: '600',
-              }}
-            >
-              <Plus size={20} />
-              Log Your First Mood
+          <div className="actions">
+            <Link to="/mood" className="btn btn-primary btn-lg">
+              <Plus size={20} aria-hidden="true" />
+              Log a mood
             </Link>
-            <Link 
-              to="/chat" 
-              className="btn"
-              style={{
-                background: 'rgba(255, 255, 255, 0.2)',
-                color: 'white',
-                border: '1px solid rgba(255, 255, 255, 0.3)',
-              }}
-            >
-              <MessageCircle size={20} />
-              Start Chatting
-            </Link>
+            <button className="btn btn-secondary btn-lg" onClick={() => setIsBreathing(true)}>
+              <Wind size={20} aria-hidden="true" />
+              Take a breath
+            </button>
           </div>
         </div>
+        <Orb
+          className="hero-orb"
+          score={(latest && findMood(latest.mood)?.value) ?? 8}
+          intensity={latest?.intensity ?? 3}
+        />
+      </section>
+      {isBreathing && <Breathe onClose={() => setIsBreathing(false)} />}
+
+      {moods.length > 0 && (
+        <section aria-labelledby="week-title" className="card">
+          <div className="section-head">
+            <h2 id="week-title">Your week</h2>
+            <Link to="/mood" className="more">
+              See the chart <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          <Week moods={moods} today={today} />
+        </section>
       )}
 
-      {/* Quick Stats */}
-      <div className="grid grid-cols-4 gap-6" style={{ marginBottom: 'var(--space-8)' }}>
-        {quickStats.map((stat, index) => {
-          const Icon = stat.icon;
-          return (
-            <div 
-              key={index}
-              className="card"
-              style={{
-                background: stat.bgColor,
-                border: `1px solid ${stat.color}20`,
-                textAlign: 'center',
-              }}
-            >
-              <div 
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  background: stat.color,
-                  borderRadius: '50%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  margin: '0 auto var(--space-4) auto',
-                }}
-              >
-                <Icon size={24} color="white" />
-              </div>
-              <p style={{
-                fontSize: 'var(--font-size-2xl)',
-                fontWeight: '700',
-                color: 'var(--neutral-800)',
-                margin: '0 0 var(--space-2) 0',
-              }}>
-                {stat.value}{stat.max ? `/${stat.max}` : ''}
-              </p>
-              <p style={{
-                fontSize: 'var(--font-size-sm)',
-                color: 'var(--neutral-600)',
-                margin: 0,
-                fontWeight: '500',
-              }}>
-                {stat.label}
-              </p>
-            </div>
-          );
-        })}
-      </div>
+      <div className="split">
+        <section aria-labelledby="habits-title" className="card">
+          <div className="section-head">
+            <h2 id="habits-title">Today's habits</h2>
+            <Link to="/habits" className="more">
+              {habits.length > 0 ? `${done} of ${habits.length} done` : 'Choose one'} <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </div>
+          {habits.length > 0 ? (
+            <ul className="plain">
+              {habits.slice(0, 5).map(habit => (
+                <li key={habit.id} className="quick-habit">
+                  <HabitTick name={habit.name} isDone={habit.completed} onToggle={() => toggleHabit(habit.id)} />
+                  <span>{habit.name}</span>
+                  {habit.streak > 1 && <span className="muted">{habit.streak} days in a row</span>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Something small works best: a short walk, or five slow breaths.</p>
+          )}
+        </section>
 
-      {/* Quick Actions */}
-      <div style={{ marginBottom: 'var(--space-8)' }}>
-        <h2 style={{ marginBottom: 'var(--space-6)' }}>Quick Actions</h2>
-        <div className="grid grid-cols-2 gap-6">
-          {quickActions.map((action, index) => {
-            const Icon = action.icon;
-            return (
-              <Link
-                key={index}
-                to={action.link}
-                className="card"
-                style={{
-                  textDecoration: 'none',
-                  color: 'inherit',
-                  background: `linear-gradient(135deg, ${action.color}10 0%, ${action.color}05 100%)`,
-                  border: `1px solid ${action.color}20`,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                  <div 
-                    style={{
-                      width: '56px',
-                      height: '56px',
-                      background: action.color,
-                      borderRadius: 'var(--radius-xl)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Icon size={28} color="white" />
-                  </div>
-                  <div style={{ flex: 1 }}>
-                    <h3 style={{
-                      fontSize: 'var(--font-size-lg)',
-                      fontWeight: '600',
-                      margin: '0 0 var(--space-1) 0',
-                      color: 'var(--neutral-800)',
-                    }}>
-                      {action.title}
-                    </h3>
-                    <p style={{
-                      fontSize: 'var(--font-size-sm)',
-                      color: 'var(--neutral-600)',
-                      margin: 0,
-                    }}>
-                      {action.description}
-                    </p>
-                  </div>
-                  <ArrowRight size={20} color="var(--neutral-400)" />
-                </div>
-              </Link>
-            );
-          })}
+        <div className="stack">
+          <Link to="/chat" className="card link-card">
+            <MessageCircle size={28} aria-hidden="true" />
+            <span>
+              <strong>Companion chat</strong>
+              Put what's on your mind into words
+            </span>
+            <ArrowRight size={20} aria-hidden="true" />
+          </Link>
+          <Link to="/support" className="card link-card">
+            <Users size={28} aria-hidden="true" />
+            <span>
+              <strong>Support rooms</strong>
+              Preview group support
+            </span>
+            <ArrowRight size={20} aria-hidden="true" />
+          </Link>
         </div>
       </div>
-
-      {/* Recent Activity */}
-      {!isNewUser && (
-        <div className="grid grid-cols-2 gap-8">
-          {/* Recent Mood */}
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-4)' }}>Recent Mood Check-in</h2>
-            {recentMood ? (
-              <div>
-                <div style={{ 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 'var(--space-3)',
-                  marginBottom: 'var(--space-3)',
-                }}>
-                  <div 
-                    style={{
-                      width: '40px',
-                      height: '40px',
-                      background: 'var(--success-100)',
-                      borderRadius: '50%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: 'var(--font-size-lg)',
-                    }}
-                  >
-                    {findMood(recentMood.mood)?.emoji ?? '😐'}
-                  </div>
-                  <div>
-                    <p style={{ 
-                      fontWeight: '600',
-                      margin: '0 0 var(--space-1) 0',
-                      textTransform: 'capitalize',
-                    }}>
-                      {recentMood.mood}
-                    </p>
-                    <p style={{
-                      fontSize: 'var(--font-size-sm)',
-                      color: 'var(--neutral-500)',
-                      margin: 0,
-                    }}>
-                      Intensity: {recentMood.intensity}/10
-                    </p>
-                  </div>
-                </div>
-                {recentMood.notes && (
-                  <p style={{
-                    fontSize: 'var(--font-size-sm)',
-                    color: 'var(--neutral-600)',
-                    fontStyle: 'italic',
-                  }}>
-                    "{recentMood.notes}"
-                  </p>
-                )}
-              </div>
-            ) : (
-              <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--neutral-500)' }}>
-                <Smile size={32} style={{ margin: '0 auto var(--space-3) auto', opacity: 0.5 }} />
-                <p>No mood entries yet</p>
-                <Link to="/mood" className="btn btn-sm btn-primary" style={{ marginTop: 'var(--space-3)' }}>
-                  <Plus size={16} />
-                  Add First Mood
-                </Link>
-              </div>
-            )}
-          </div>
-
-          {/* Habit Progress */}
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-4)' }}>Today's Habits</h2>
-            {habits.length > 0 ? (
-              <>
-                <div style={{ marginBottom: 'var(--space-4)' }}>
-                  <div style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    marginBottom: 'var(--space-2)',
-                  }}>
-                    <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
-                      Progress
-                    </span>
-                    <span style={{ fontSize: 'var(--font-size-sm)', fontWeight: '600' }}>
-                      {completedHabits}/{totalHabits}
-                    </span>
-                  </div>
-                  <div style={{
-                    width: '100%',
-                    height: '8px',
-                    background: 'var(--neutral-200)',
-                    borderRadius: 'var(--radius-md)',
-                    overflow: 'hidden',
-                  }}>
-                    <div style={{
-                      width: `${totalHabits > 0 ? (completedHabits / totalHabits) * 100 : 0}%`,
-                      height: '100%',
-                      background: 'var(--gradient-primary)',
-                      transition: 'width 0.3s ease',
-                    }} />
-                  </div>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                  {habits.slice(0, 3).map((habit) => (
-                    <div 
-                      key={habit.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 'var(--space-3)',
-                      }}
-                    >
-                      <div style={{
-                        width: '20px',
-                        height: '20px',
-                        borderRadius: '50%',
-                        background: habit.completed ? 'var(--success-500)' : 'var(--neutral-300)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}>
-                        {habit.completed && <span style={{ color: 'white', fontSize: '12px' }}>✓</span>}
-                      </div>
-                      <span style={{
-                        fontSize: 'var(--font-size-sm)',
-                        color: habit.completed ? 'var(--neutral-600)' : 'var(--neutral-800)',
-                        textDecoration: habit.completed ? 'line-through' : 'none',
-                      }}>
-                        {habit.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--neutral-500)' }}>
-                <Target size={32} style={{ margin: '0 auto var(--space-3) auto', opacity: 0.5 }} />
-                <p>No habits yet</p>
-                <Link to="/habits" className="btn btn-sm btn-primary" style={{ marginTop: 'var(--space-3)' }}>
-                  <Plus size={16} />
-                  Create First Habit
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { format, parseISO } from 'date-fns';
-import { averageMoodScore } from '../lib/moods';
+import { averageMoodScore, moodOptions, scoreColor } from '../lib/moods';
 import { dailyMoods } from '../lib/insights';
 import type { MoodEntry } from '../lib/types';
 
@@ -49,11 +49,11 @@ export default function MoodChart({ moods, today }: { moods: MoodEntry[]; today:
       <div className="page-header" style={{ marginBottom: 'var(--space-4)' }}>
         <div>
           <h2 id="mood-chart-title" style={{ margin: 0 }}>Your mood over time</h2>
-          <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
+          <p className="muted" style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
             Daily average, from 1 (terrible) to 10 (ecstatic)
           </p>
         </div>
-        <div role="group" aria-label="Time range" style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        <div role="group" aria-label="Time range" className="actions">
           {RANGES.map(range => (
             <button
               key={range}
@@ -71,7 +71,7 @@ export default function MoodChart({ moods, today }: { moods: MoodEntry[]; today:
       </div>
 
       {logged.length === 0 ? (
-        <p style={{ margin: 0, color: 'var(--neutral-600)' }}>
+        <p className="muted" style={{ margin: 0 }}>
           {moods.length === 0
             ? 'Log your first mood to start your chart.'
             : `Nothing logged in the last ${length} days. Try a longer range.`}
@@ -94,15 +94,26 @@ export default function MoodChart({ moods, today }: { moods: MoodEntry[]; today:
                 <span>{tick}</span>
               </div>
             ))}
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {/* The key makes a new range draw itself again. */}
+            <svg key={length} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+              <linearGradient id="mood-scale" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">
+                {moodOptions.map(({ color, value }) => <stop key={value} offset={`${top(value)}%`} stopColor={color} />)}
+              </linearGradient>
               <path d={line} vectorEffect="non-scaling-stroke" />
             </svg>
             {active && <div className="mood-chart-cursor" style={{ left: `${left(active.i)}%` }} />}
             {dots.map(({ day, score, i }) => (
               <div
-                key={day}
+                key={`${length} ${day}`}
                 className={`mood-chart-dot${day === selected ? ' is-active' : ''}${length > 30 ? ' is-small' : ''}`}
-                style={{ left: `${left(i)}%`, top: `${top(score)}%` }}
+                style={
+                  {
+                    left: `${left(i)}%`,
+                    top: `${top(score)}%`,
+                    '--mood': scoreColor(score),
+                    animationDelay: `${left(i) * 6}ms`, // As the line reaches it.
+                  } as CSSProperties
+                }
               />
             ))}
             {active && (
@@ -127,8 +138,8 @@ export default function MoodChart({ moods, today }: { moods: MoodEntry[]; today:
           <p className="sr-only" role="status">
             {active && `${label(active.day, 'EEEE, MMMM d')}: ${active.score.toFixed(1)} out of 10`}
           </p>
-          <details style={{ marginTop: 'var(--space-4)', fontSize: 'var(--font-size-sm)' }}>
-            <summary style={{ cursor: 'pointer' }}>Show as a table</summary>
+          <details className="mood-chart-table">
+            <summary>Show as a table</summary>
             <div style={{ maxHeight: '240px', overflowY: 'auto' }} tabIndex={0} role="group" aria-label="Daily mood table">
               <table className="mood-table">
                 <thead>

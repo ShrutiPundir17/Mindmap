@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Heart, Lock, Send } from 'lucide-react';
+import { ArrowLeft, Lock, Send } from 'lucide-react';
+import Orb from '../components/Orb';
 import { LIMITS } from '../lib/types';
 
 // Not connected to anything yet: a preview of group support until there are
@@ -81,7 +82,7 @@ const exampleMessages: Message[] = [
   {
     id: '3',
     user: 'Caring Fox',
-    message: "Remember, it's okay to have bad days. What matters is that we're here for each other. 💙",
+    message: "Remember, it's okay to have bad days. What matters is that we're here for each other.",
   },
 ];
 
@@ -117,9 +118,9 @@ export default function SupportRooms() {
   );
 
   return (
-    <div className={`animate-fade-in full-height rooms${room ? ' has-room' : ''}`}>
+    <div className={`full-height rooms${room ? ' has-room' : ''}`}>
       <div className="panel-section rooms-header">
-        <h1 className="page-title">Support Rooms</h1>
+        <h1>Support Rooms</h1>
         <p role="note" className="preview-note">
           <strong>Preview: these rooms are examples.</strong> Messages you type aren't sent to anyone. If you need
           support now, see <Link to="/emergency">crisis support</Link>.
@@ -164,13 +165,13 @@ export default function SupportRooms() {
         <section className="rooms-chat" aria-label={room?.name ?? 'Room'}>
           {room ? (
             <>
-              <div className="panel-section" style={{ borderBottom: '1px solid var(--neutral-200)' }}>
+              <div className="panel-section" style={{ borderBottom: '1px solid var(--line)' }}>
                 <button className="btn btn-sm btn-ghost rooms-back" onClick={() => openRoom(null)}>
                   <ArrowLeft size={16} aria-hidden="true" />
                   Back to rooms
                 </button>
                 <h2 style={{ margin: 0, fontSize: 'var(--font-size-xl)' }}>{room.name}</h2>
-                <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
+                <p className="muted" style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
                   Example conversation
                 </p>
               </div>
@@ -182,8 +183,8 @@ export default function SupportRooms() {
                   </div>
                 ))}
               </div>
-              <div className="panel-section" style={{ borderTop: '1px solid var(--neutral-200)' }}>
-                <div style={{ display: 'flex', gap: 'var(--space-3)', alignItems: 'flex-end' }}>
+              <div className="panel-section" style={{ borderTop: '1px solid var(--line)' }}>
+                <div className="composer">
                   <textarea
                     value={draft}
                     onChange={e => setDraft(e.target.value)}
@@ -192,14 +193,13 @@ export default function SupportRooms() {
                     aria-label="Try a message (not sent to anyone)"
                     placeholder="Try it out. Nothing is sent."
                     className="input"
-                    style={{ minHeight: '60px', resize: 'vertical' }}
+                    rows={1}
                   />
                   <button
                     onClick={send}
                     disabled={!draft.trim()}
                     aria-label="Add to example"
                     className="btn btn-primary"
-                    style={{ padding: 'var(--space-4)', height: '60px' }}
                   >
                     <Send size={20} aria-hidden="true" />
                   </button>
@@ -208,7 +208,7 @@ export default function SupportRooms() {
             </>
           ) : (
             <div className="rooms-welcome">
-              <Heart size={40} color="var(--primary-600)" aria-hidden="true" />
+              <Orb score={9} intensity={3} />
               <h2>Group support is on its way</h2>
               <p>Open an example room to see how it could work.</p>
             </div>

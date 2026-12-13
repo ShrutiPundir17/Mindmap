@@ -44,7 +44,7 @@ export default function ImportPrompt() {
     <section
       aria-label="Import saved data"
       className="card"
-      style={{ marginBottom: 'var(--space-6)', background: 'var(--primary-50)', border: '1px solid var(--primary-300)' }}
+      style={{ marginBottom: 'var(--space-6)' }}
     >
       <h2 style={{ fontSize: 'var(--font-size-lg)', marginBottom: 'var(--space-2)' }}>
         Move your saved data to your account?
@@ -54,11 +54,11 @@ export default function ImportPrompt() {
         {count(data.chatHistory.length, 'chat message')} from before. Importing stores them in your private account and
         removes them from this browser.
       </p>
-      {error && <p role="alert" style={{ color: 'var(--error-700)', fontSize: 'var(--font-size-sm)' }}>{error}</p>}
+      {error && <p role="alert" className="error-text">{error}</p>}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
         {isConfirmingDelete ? (
           <>
-            <button className="btn btn-sm" style={{ background: 'var(--error-600)', color: 'white' }} onClick={remove}>
+            <button className="btn btn-sm btn-crisis" onClick={remove}>
               Yes, delete it permanently
             </button>
             <button className="btn btn-sm btn-secondary" onClick={() => setIsConfirmingDelete(false)}>Keep it</button>

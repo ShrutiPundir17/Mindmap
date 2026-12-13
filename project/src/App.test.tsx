@@ -39,13 +39,13 @@ afterEach(() => vi.useRealTimers());
 
 describe('pages', () => {
   it.each([
-    ['/', /Welcome back, Test User/],
-    ['/chat', 'Companion Chat'],
-    ['/mood', 'Mood Tracker'],
-    ['/habits', 'Habit Builder'],
+    ['/', /Good (morning|afternoon|evening), Test User/],
+    ['/chat', 'Companion chat'],
+    ['/mood', 'How are you feeling?'],
+    ['/habits', 'Habits'],
     ['/support', 'Support Rooms'],
     ['/emergency', 'Crisis Support'],
-    ['/profile', 'Profile'],
+    ['/profile', 'Test User'],
   ])('renders %s', async (path, heading) => {
     signedIn();
     renderApp(path);
@@ -113,8 +113,8 @@ describe('deleting', () => {
   it('a mood asks first, and is gone for good', async () => {
     const account = signedIn({ moods });
     renderApp('/mood');
-    await screen.findByText('"note 6"');
-    expect(screen.queryByText('"note 0"')).toBeNull();
+    await screen.findByText('note 6');
+    expect(screen.queryByText('note 0')).toBeNull();
     fireEvent.click(button('Show more')); // Older entries can be deleted too.
 
     const open = () => fireEvent.click(button('Delete sad, Jan 5, 12:00 AM'));
@@ -126,7 +126,7 @@ describe('deleting', () => {
 
     open();
     fireEvent.click(button('Delete'));
-    await waitFor(() => expect(screen.queryByText('"note 0"')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('note 0')).toBeNull());
     expect(account.data.moods.map(({ id }) => id)).not.toContain('m0');
     expect(account.data.moods).toHaveLength(6);
   });
@@ -149,7 +149,7 @@ describe('deleting', () => {
   it('the chat clears every message', async () => {
     const account = signedIn();
     renderApp('/chat');
-    await pageTitle('Companion Chat');
+    await pageTitle('Companion chat');
     expect(screen.queryByRole('button', { name: 'Clear chat' })).toBeNull();
     sendChat('I want to die');
     fireEvent.click(await screen.findByRole('button', { name: 'Clear chat' }));
@@ -165,7 +165,7 @@ describe('getting around', () => {
   it('opens the phone menu, and closes it with Escape or by going to a page', async () => {
     signedIn();
     renderApp('/chat');
-    await pageTitle('Companion Chat');
+    await pageTitle('Companion chat');
     const open = button('Open menu');
     fireEvent.click(open);
     expect(open.getAttribute('aria-expanded')).toBe('true');
@@ -178,7 +178,7 @@ describe('getting around', () => {
 
     fireEvent.click(open);
     fireEvent.click(within(menu()).getByRole('link', { name: 'Habits' }));
-    await pageTitle('Habit Builder');
+    await pageTitle('Habits');
     expect(open.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(document.getElementById('main'));
     expect(document.title).toBe('Habits | MindMate');
@@ -208,16 +208,16 @@ describe('mood chart', () => {
   it('shows each range, and reads days out with the arrow keys', async () => {
     signedIn({ moods: [entry('happy', 0), entry('sad', 2), entry('terrible', 20)] });
     renderApp('/mood');
-    await pageTitle('Mood Tracker');
+    await pageTitle('How are you feeling?');
     const chart = () => screen.getByRole('img', { name: /Mood over the last/ });
     expect(chart().getAttribute('aria-label')).toContain('2 of 7 days logged, average 6.5 out of 10');
     // Two days that are not next to each other are not joined.
     expect(chart().querySelector('path')!.getAttribute('d')!.match(/L/)).toBeNull();
 
     fireEvent.keyDown(chart(), { key: 'ArrowLeft' });
-    expect(screen.getByRole('status').textContent).toMatch(/9\.0 out of 10/);
+    expect(screen.getByText(/, .* out of 10$/).textContent).toMatch(/9\.0 out of 10/);
     fireEvent.keyDown(chart(), { key: 'ArrowLeft' });
-    expect(screen.getByRole('status').textContent).toMatch(/4\.0 out of 10/);
+    expect(screen.getByText(/, .* out of 10$/).textContent).toMatch(/4\.0 out of 10/);
 
     fireEvent.click(button('30 days'));
     expect(chart().getAttribute('aria-label')).toContain('3 of 30 days logged');
@@ -249,7 +249,7 @@ describe('accounts', () => {
     await screen.findByRole('button', { name: 'Sign In' });
     fillSignUp();
 
-    await pageTitle('Habit Builder');
+    await pageTitle('Habits');
     fireEvent.click(button('Add Morning Meditation'));
     await screen.findByText('0/1');
     fireEvent.click(button('Sign Out'));
@@ -264,7 +264,7 @@ describe('accounts', () => {
 
     type('Enter your password', 'correct horse');
     fireEvent.click(button('Sign In'));
-    await pageTitle('Habit Builder');
+    await pageTitle('Habits');
     expect(await screen.findByText('0/1')).toBeTruthy();
   });
 
@@ -289,27 +289,53 @@ describe('accounts', () => {
   it('asks for a new password after a reset link is opened', async () => {
     const account = signedIn();
     renderApp();
-    await pageTitle(/Welcome back/);
+    await pageTitle(/Good (morning|afternoon|evening)/);
     act(() => server.openPasswordResetLink());
     fireEvent.change(screen.getByLabelText(/New password/), { target: { value: 'a new password' } });
     fireEvent.click(button('Save password'));
-    await pageTitle(/Welcome back/);
+    await pageTitle(/Good (morning|afternoon|evening)/);
     expect(account.password).toBe('a new password');
+  });
+});
+
+describe('home', () => {
+  it('ticks a habit, and remembers the last mood', async () => {
+    const account = signedIn({
+      moods: [{ id: '1', mood: 'sad', intensity: 5, notes: '', timestamp: new Date() }],
+      habits: [{ id: 'h', name: 'Walk', description: '', category: 'exercise', completions: [] }],
+    });
+    renderApp();
+    expect(await screen.findByText(/You felt sad less than a minute ago/)).toBeTruthy();
+    fireEvent.click(button('Walk, done today'));
+    await waitFor(() => expect(account.data.habits[0].completions).toHaveLength(1));
+    expect(screen.getByText(/1 of 1 done/)).toBeTruthy();
+  });
+
+  it('says that a new mood is saved, and starts over', async () => {
+    const account = signedIn();
+    renderApp('/mood');
+    fireEvent.click(await screen.findByRole('button', { name: 'happy' }));
+    fireEvent.click(button('Save mood'));
+    expect(await screen.findByText('Saved. You felt happy.')).toBeTruthy();
+    expect(account.data.moods).toMatchObject([{ mood: 'happy', intensity: 5 }]);
+    expect(button('happy').getAttribute('aria-pressed')).toBe('false');
   });
 });
 
 describe('profile', () => {
   it('saves a new name and avatar', async () => {
     const account = signedIn();
+    account.user.avatar = '🦋'; // From when avatars were emoji: still shown.
     renderApp('/profile');
     fireEvent.click(await screen.findByRole('button', { name: 'Edit name' }));
+    expect(screen.getAllByText('🦋').length).toBeGreaterThan(0);
     const input = screen.getByLabelText('Your name');
     fireEvent.change(input, { target: { value: 'New Name' } });
     fireEvent.blur(input);
     await waitFor(() => expect(account.user.name).toBe('New Name'));
-    fireEvent.click(button('Use 🦋 as avatar'));
-    await waitFor(() => expect(button('Use 🦋 as avatar').getAttribute('aria-pressed')).toBe('true'));
-    expect(account.user).toMatchObject({ name: 'New Name', avatar: '🦋' });
+    fireEvent.click(button('Use the dusk colours'));
+    await waitFor(() => expect(button('Use the dusk colours').getAttribute('aria-pressed')).toBe('true'));
+    expect(account.user).toMatchObject({ name: 'New Name', avatar: 'dusk' });
   });
 
   it('deletes the account only after typing DELETE', async () => {
@@ -330,7 +356,7 @@ describe('chat', () => {
     signedIn();
     localStorage.setItem('mindmate_country', 'US');
     const app = renderApp('/chat');
-    await pageTitle('Companion Chat');
+    await pageTitle('Companion chat');
     sendChat('I want to die');
     expect(hotlines().getByRole('link', { name: /Call 988/ }).getAttribute('href')).toBe('tel:988');
     expect(hotlines().getByRole('link', { name: 'Find more helplines' })).toBeTruthy();
@@ -347,7 +373,7 @@ describe('chat', () => {
     localStorage.setItem('mindmate_country', 'GB');
     server.control.isOffline = true;
     renderApp('/chat');
-    await pageTitle('Companion Chat');
+    await pageTitle('Companion chat');
     sendChat('I want to die');
     expect(hotlines().getByRole('link', { name: /Call 116 123/ })).toBeTruthy();
     expect(await screen.findByText(/last message wasn't saved/)).toBeTruthy();
@@ -356,7 +382,7 @@ describe('chat', () => {
   it('replies to an everyday message without hotlines', async () => {
     signedIn();
     renderApp('/chat');
-    await pageTitle('Companion Chat');
+    await pageTitle('Companion chat');
     vi.useFakeTimers();
     sendChat("I'm not feeling good");
     await act(() => vi.advanceTimersByTimeAsync(3000));
@@ -374,18 +400,17 @@ describe('when the server cannot be reached', () => {
     await screen.findByText("We couldn't load your data");
     server.control.isOffline = false;
     fireEvent.click(button('Try again'));
-    expect(await screen.findByText('9.0/10')).toBeTruthy();
+    expect(await screen.findByRole('img', { name: /1 of 7 days logged, average 9\.0/ })).toBeTruthy();
   });
 
   it('keeps what was typed when a mood is not saved', async () => {
     signedIn();
     renderApp('/mood');
-    await pageTitle('Mood Tracker');
-    fireEvent.click(button('Log Mood'));
-    fireEvent.click(button(/sad/));
-    type(/What's contributing/, 'a long private note');
+    await pageTitle('How are you feeling?');
+    fireEvent.click(button('sad'));
+    type(/What's behind it/, 'a long private note');
     server.control.isOffline = true;
-    fireEvent.click(button('Save Entry'));
+    fireEvent.click(button('Save mood'));
     expect(await screen.findByText(/Your mood wasn't saved/)).toBeTruthy();
     expect(screen.getByDisplayValue('a long private note')).toBeTruthy();
   });
@@ -395,7 +420,7 @@ describe('when the server cannot be reached', () => {
     renderApp('/habits');
     await screen.findByText('0/1');
     server.control.isOffline = true;
-    fireEvent.click(screen.getByText('Walk').closest('div')!.parentElement!.querySelector('button')!);
+    fireEvent.click(button('Walk, done today'));
     expect(screen.getByText('1/1')).toBeTruthy();
     expect(await screen.findByText('0/1')).toBeTruthy();
     expect(screen.getByText(/wasn't saved/)).toBeTruthy();
@@ -456,7 +481,7 @@ describe('importing data saved in the browser', () => {
     saveOldData('someone.else@example.com');
     signedIn();
     renderApp('/mood');
-    await pageTitle('Mood Tracker');
+    await pageTitle('How are you feeling?');
     expect(screen.queryByRole('region', { name: 'Import saved data' })).toBeNull();
     expect(localStorage.getItem('mindmate_data_17')).not.toBeNull();
   });
