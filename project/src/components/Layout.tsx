@@ -96,6 +96,7 @@ export default function Layout({ children }: LayoutProps) {
             <div style={{
               width: '40px',
               height: '40px',
+              flexShrink: 0,
               borderRadius: '50%',
               background: 'var(--gradient-secondary)',
               display: 'flex',
@@ -105,8 +106,9 @@ export default function Layout({ children }: LayoutProps) {
             }}>
               {authState.user.avatar}
             </div>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ 
+                overflowWrap: 'anywhere',
                 fontSize: 'var(--font-size-sm)', 
                 fontWeight: '600',
                 margin: 0,
@@ -114,10 +116,13 @@ export default function Layout({ children }: LayoutProps) {
               }}>
                 {authState.user.name}
               </p>
-              <p style={{ 
+              <p title={authState.user.email} style={{ 
                 fontSize: 'var(--font-size-xs)', 
                 color: 'var(--neutral-500)',
                 margin: 0,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}>
                 {authState.user.email}
               </p>
