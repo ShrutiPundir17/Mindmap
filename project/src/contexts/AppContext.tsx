@@ -19,20 +19,46 @@ interface Habit {
   lastCompleted?: Date;
 }
 
+export interface ChatMessage {
+  id: string;
+  type: 'user' | 'ai';
+  content: string;
+  timestamp: Date;
+  mood?: string;
+}
+
+interface ChatExchange {
+  userMessage: ChatMessage;
+  aiResponse: ChatMessage;
+}
+
 interface AppState {
   moods: MoodEntry[];
   habits: Habit[];
-  chatHistory: any[];
+  chatHistory: ChatExchange[];
   isLoading: boolean;
 }
 
+type AppAction =
+  | { type: 'LOAD_USER_DATA'; payload: Partial<AppState> }
+  | { type: 'ADD_MOOD'; payload: MoodEntry }
+  | { type: 'ADD_HABIT'; payload: Habit }
+  | { type: 'TOGGLE_HABIT'; payload: string }
+  | { type: 'ADD_CHAT_MESSAGE'; payload: ChatExchange }
+  | { type: 'SET_LOADING'; payload: boolean }
+  | { type: 'RESET_DATA' };
+
+// Dates become ISO strings once saved to localStorage.
+type SavedMood = Omit<MoodEntry, 'timestamp'> & { timestamp: string };
+type SavedHabit = Omit<Habit, 'lastCompleted'> & { lastCompleted?: string };
+
 interface AppContextType {
   state: AppState;
-  dispatch: React.Dispatch<any>;
+  dispatch: React.Dispatch<AppAction>;
   addMoodEntry: (mood: string, intensity: number, notes: string) => void;
   addHabit: (habit: Omit<Habit, 'id' | 'streak' | 'completed'>) => void;
   toggleHabit: (habitId: string) => void;
-  addChatMessage: (message: any) => void;
+  addChatMessage: (message: ChatExchange) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -44,7 +70,7 @@ const initialState: AppState = {
   isLoading: false,
 };
 
-function appReducer(state: AppState, action: any): AppState {
+function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'LOAD_USER_DATA':
       return {
@@ -106,11 +132,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           // Convert date strings back to Date objects
           const processedData = {
             ...userData,
-            moods: userData.moods?.map((mood: any) => ({
+            moods: userData.moods?.map((mood: SavedMood) => ({
               ...mood,
               timestamp: new Date(mood.timestamp),
             })) || [],
-            habits: userData.habits?.map((habit: any) => ({
+            habits: userData.habits?.map((habit: SavedHabit) => ({
               ...habit,
               lastCompleted: habit.lastCompleted ? new Date(habit.lastCompleted) : undefined,
             })) || [],
@@ -157,7 +183,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'TOGGLE_HABIT', payload: habitId });
   };
 
-  const addChatMessage = (message: any) => {
+  const addChatMessage = (message: ChatExchange) => {
     dispatch({ type: 'ADD_CHAT_MESSAGE', payload: message });
   };
 

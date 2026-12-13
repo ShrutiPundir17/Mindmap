@@ -1,13 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { 
   AlertTriangle, 
   Phone, 
-  MessageCircle, 
   Heart, 
   Shield,
   ExternalLink,
   Clock,
-  MapPin,
   User
 } from 'lucide-react';
 
@@ -168,7 +166,7 @@ export default function Emergency() {
                     borderRadius: '50%',
                     background: 'var(--success-500)',
                     display: 'flex',
-                    align: 'center',
+                    alignItems: 'center',
                     justifyContent: 'center',
                     flexShrink: 0,
                   }}>

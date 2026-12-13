@@ -32,7 +32,7 @@ export default function AuthForm() {
       } else {
         await register(formData.email, formData.password, formData.name);
       }
-    } catch (error) {
+    } catch {
       // Error is handled by the auth context
     }
   };

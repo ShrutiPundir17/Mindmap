@@ -1,9 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { 
-  Smile, 
-  Frown, 
-  Meh, 
   Heart, 
   TrendingUp,
   Calendar,

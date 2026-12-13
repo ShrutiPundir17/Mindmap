@@ -1,10 +1,7 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { 
-  TrendingUp, 
-  Calendar, 
   Target, 
   MessageCircle,
   Smile,

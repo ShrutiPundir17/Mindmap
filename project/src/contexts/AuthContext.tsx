@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
+import { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
 
 interface User {
   id: string;
@@ -32,7 +32,14 @@ const initialState: AuthState = {
   error: null,
 };
 
-function authReducer(state: AuthState, action: any): AuthState {
+type AuthAction =
+  | { type: 'SET_LOADING'; payload: boolean }
+  | { type: 'SET_USER'; payload: User }
+  | { type: 'SET_ERROR'; payload: string }
+  | { type: 'CLEAR_ERROR' }
+  | { type: 'LOGOUT' };
+
+function authReducer(state: AuthState, action: AuthAction): AuthState {
   switch (action.type) {
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
@@ -77,7 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const user = JSON.parse(savedUser);
         dispatch({ type: 'SET_USER', payload: user });
-      } catch (error) {
+      } catch {
         localStorage.removeItem('mindmate_user');
         dispatch({ type: 'SET_LOADING', payload: false });
       }
