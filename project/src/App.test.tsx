@@ -80,10 +80,12 @@ describe('helplines', () => {
     localStorage.setItem('mindmate_country', 'US');
     const app = renderApp('/emergency');
     await pageTitle('Crisis Support');
+    await screen.findByRole('button', { name: 'Sign Out' }); // The page shows before sign-in finishes.
     expect(link('911').getAttribute('href')).toBe('tel:911');
 
     fireEvent.change(screen.getByLabelText('Helplines for'), { target: { value: 'IN' } });
-    expect(link('Call 14416 (Tele MANAS)').getAttribute('href')).toBe('tel:14416');
+    const main = await screen.findByRole('link', { name: 'Call 14416 (Tele MANAS)' });
+    expect(main.getAttribute('href')).toBe('tel:14416');
     expect(link('112').getAttribute('href')).toBe('tel:112');
     expect(screen.queryByText(/988/)).toBeNull();
 
