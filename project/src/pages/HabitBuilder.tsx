@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import DeleteButton from '../components/DeleteButton';
 import { suggestHabits } from '../lib/insights';
 import { LIMITS } from '../lib/types';
 import { useToday } from '../lib/useToday';
@@ -28,7 +29,7 @@ const habitCategories = [
 ];
 
 export default function HabitBuilder() {
-  const { state, addHabit, toggleHabit } = useApp();
+  const { state, addHabit, toggleHabit, deleteHabit } = useApp();
   const { habits } = state;
   const { mood, suggestions } = suggestHabits(habits, state.moods, useToday());
   const [showForm, setShowForm] = useState(false);
@@ -240,6 +241,7 @@ export default function HabitBuilder() {
                     key={habit.id}
                     style={{
                       display: 'flex',
+                      flexWrap: 'wrap',
                       alignItems: 'center',
                       gap: 'var(--space-4)',
                       padding: 'var(--space-4)',
@@ -285,7 +287,7 @@ export default function HabitBuilder() {
                       <Icon size={20} color="white" />
                     </div>
 
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
                       <h3 style={{
                         fontSize: 'var(--font-size-base)',
                         fontWeight: '600',
@@ -329,6 +331,11 @@ export default function HabitBuilder() {
                         {category?.name || 'General'}
                       </p>
                     </div>
+                    <DeleteButton
+                      label={`Delete ${habit.name}`}
+                      question={`Delete "${habit.name}" and every day you did it? This can't be undone.`}
+                      onDelete={() => deleteHabit(habit.id)}
+                    />
                   </div>
                 );
               })}

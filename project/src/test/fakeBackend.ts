@@ -121,6 +121,18 @@ const fake: typeof Real = {
     await online();
     addNew(current!.data.chatHistory, messages);
   },
+  async deleteMood(id) {
+    await online();
+    current!.data.moods = current!.data.moods.filter(mood => mood.id !== id);
+  },
+  async deleteHabit(id) {
+    await online();
+    current!.data.habits = current!.data.habits.filter(habit => habit.id !== id);
+  },
+  async clearChat() {
+    await online();
+    current!.data.chatHistory = [];
+  },
   reportError(error, code) {
     const report = toReport(error, code);
     if (report) control.errorReports.push(report);
@@ -135,5 +147,5 @@ const fake: typeof Real = {
 
 export const {
   emailLinkFailed, openedFromPasswordReset, onSessionChange, signUp, signIn, signOut, sendPasswordReset, updatePassword,
-  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, deleteAccount, reportError,
+  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, deleteMood, deleteHabit, clearChat, deleteAccount, reportError,
 } = fake;

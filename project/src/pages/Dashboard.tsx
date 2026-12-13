@@ -61,7 +61,7 @@ export default function Dashboard() {
 
   const quickActions = [
     {
-      title: 'Chat with AI',
+      title: 'Companion Chat',
       description: 'Talk about how you\'re feeling',
       link: '/chat',
       icon: MessageCircle,

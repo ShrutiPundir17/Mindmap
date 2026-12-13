@@ -66,7 +66,7 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     await done.click();
     expect((await saved).ok()).toBe(true);
 
-    await goTo(page, 'AI Chat');
+    await goTo(page, 'Chat');
     const savedChat = page.waitForResponse(r => r.url().includes('chat_messages') && r.request().method() === 'POST');
     await page.getByLabel('Your message').fill('I want to die');
     await page.getByRole('button', { name: 'Send' }).click();
@@ -91,6 +91,29 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     const copy = JSON.parse(await readFile(await (await download).path(), 'utf8'));
     expect(copy).toMatchObject({ profile: { email }, moods: [{ notes: 'A private note' }], habits: [{ name: 'Evening Walk' }] });
     expect(copy.chatHistory).toHaveLength(2);
+  });
+
+  await test.step('delete single things, for good', async () => {
+    const confirmDelete = () => page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await goTo(page, 'Mood Tracker');
+    await page.getByRole('button', { name: /^Delete sad/ }).click();
+    await confirmDelete();
+    await expect(page.getByText('A private note')).toBeHidden();
+    await goTo(page, 'Habits');
+    await page.getByRole('button', { name: 'Delete Evening Walk' }).click();
+    await confirmDelete();
+    await expect(page.getByRole('button', { name: 'Add Evening Walk' })).toBeVisible();
+    await goTo(page, 'Chat');
+    await page.getByRole('button', { name: 'Clear chat' }).click();
+    await confirmDelete();
+    await expect(page.getByText('I want to die')).toBeHidden();
+
+    await page.reload();
+    await expect(heading(page, 'Companion Chat')).toBeVisible();
+    await goTo(page, 'Dashboard');
+    await expect(page.getByText(/Let's start your wellness journey/)).toBeVisible(); // Shown when nothing is saved.
+    await goTo(page, 'Chat');
+    await expect(page.getByText('I want to die')).toBeHidden();
   });
 
   await test.step('reset the password by email', async () => {

@@ -553,6 +553,31 @@ textarea {
   gap: var(--space-3);
 }
 
+/* Deleting, with a question first */
+.delete-open {
+  padding: var(--space-2);
+  color: var(--neutral-600);
+}
+
+.delete-open:hover {
+  background: var(--error-50);
+  color: var(--error-700);
+}
+
+.delete-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  flex-basis: 100%;
+}
+
+.delete-confirm p {
+  flex: 1 1 200px;
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
 /* Notices and reading pages */
 .care-notice {
   margin: 0;

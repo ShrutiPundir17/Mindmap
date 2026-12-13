@@ -19,7 +19,7 @@ A self-care web app for tracking moods, building habits, and finding crisis supp
 - **Habits:** tick off daily habits, keep streaks, and see which habits go along with better moods.
 - **Chat:** supportive replies, prepared in advance. It is not connected to an AI model yet.
 - **Crisis support:** helplines for Australia, Canada, India, Ireland, New Zealand, the UK and the US, and a worldwide finder elsewhere. The chat shows them when a message mentions suicide or self-harm. No account needed.
-- **Privacy:** each account can reach only its own records. People can download or delete everything, and nothing tracks them.
+- **Privacy:** each account can reach only its own records. People can delete single entries, clear the chat, and download or delete everything, and nothing tracks them.
 
 The Support page is a labelled preview. Group rooms won't open until there are people to moderate them.
 

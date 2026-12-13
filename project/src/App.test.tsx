@@ -40,7 +40,7 @@ afterEach(() => vi.useRealTimers());
 describe('pages', () => {
   it.each([
     ['/', /Welcome back, Test User/],
-    ['/chat', 'AI Companion Chat'],
+    ['/chat', 'Companion Chat'],
     ['/mood', 'Mood Tracker'],
     ['/habits', 'Habit Builder'],
     ['/support', 'Support Rooms'],
@@ -106,13 +106,66 @@ describe('helplines', () => {
   });
 });
 
+describe('deleting', () => {
+  const at = (hour: number) => new Date(2026, 0, 5, hour);
+  const moods = Array.from({ length: 7 }, (_, i) => ({ id: `m${i}`, mood: 'sad', intensity: 5, notes: `note ${i}`, timestamp: at(i) }));
+
+  it('a mood asks first, and is gone for good', async () => {
+    const account = signedIn({ moods });
+    renderApp('/mood');
+    await screen.findByText('"note 6"');
+    expect(screen.queryByText('"note 0"')).toBeNull();
+    fireEvent.click(button('Show more')); // Older entries can be deleted too.
+
+    const open = () => fireEvent.click(button('Delete sad, Jan 5, 12:00 AM'));
+    open();
+    expect(document.activeElement).toBe(button('Keep'));
+    fireEvent.click(button('Keep'));
+    expect(document.activeElement).toBe(button('Delete sad, Jan 5, 12:00 AM'));
+    expect(account.data.moods).toHaveLength(7);
+
+    open();
+    fireEvent.click(button('Delete'));
+    await waitFor(() => expect(screen.queryByText('"note 0"')).toBeNull());
+    expect(account.data.moods.map(({ id }) => id)).not.toContain('m0');
+    expect(account.data.moods).toHaveLength(6);
+  });
+
+  it('a habit stays, and says so, when the server cannot be reached', async () => {
+    const account = signedIn({ habits: [{ id: 'h', name: 'Walk', description: '', category: 'exercise', completions: [] }] });
+    renderApp('/habits');
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete Walk' }));
+    server.control.isOffline = true;
+    fireEvent.click(button('Delete'));
+    expect(await screen.findByText(/That wasn't deleted/)).toBeTruthy();
+    expect(account.data.habits).toHaveLength(1);
+
+    server.control.isOffline = false;
+    fireEvent.click(button('Delete'));
+    await waitFor(() => expect(screen.queryByText('Walk')).toBeNull());
+    expect(account.data.habits).toHaveLength(0);
+  });
+
+  it('the chat clears every message', async () => {
+    const account = signedIn();
+    renderApp('/chat');
+    await pageTitle('Companion Chat');
+    expect(screen.queryByRole('button', { name: 'Clear chat' })).toBeNull();
+    sendChat('I want to die');
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear chat' }));
+    fireEvent.click(button('Delete'));
+    await waitFor(() => expect(screen.queryByText('I want to die')).toBeNull());
+    expect(account.data.chatHistory).toHaveLength(0);
+  });
+});
+
 describe('getting around', () => {
   const menu = () => document.getElementById('menu')!;
 
   it('opens the phone menu, and closes it with Escape or by going to a page', async () => {
     signedIn();
     renderApp('/chat');
-    await pageTitle('AI Companion Chat');
+    await pageTitle('Companion Chat');
     const open = button('Open menu');
     fireEvent.click(open);
     expect(open.getAttribute('aria-expanded')).toBe('true');
@@ -277,7 +330,7 @@ describe('chat', () => {
     signedIn();
     localStorage.setItem('mindmate_country', 'US');
     const app = renderApp('/chat');
-    await pageTitle('AI Companion Chat');
+    await pageTitle('Companion Chat');
     sendChat('I want to die');
     expect(hotlines().getByRole('link', { name: /Call 988/ }).getAttribute('href')).toBe('tel:988');
     expect(hotlines().getByRole('link', { name: 'Find more helplines' })).toBeTruthy();
@@ -294,7 +347,7 @@ describe('chat', () => {
     localStorage.setItem('mindmate_country', 'GB');
     server.control.isOffline = true;
     renderApp('/chat');
-    await pageTitle('AI Companion Chat');
+    await pageTitle('Companion Chat');
     sendChat('I want to die');
     expect(hotlines().getByRole('link', { name: /Call 116 123/ })).toBeTruthy();
     expect(await screen.findByText(/last message wasn't saved/)).toBeTruthy();
@@ -303,7 +356,7 @@ describe('chat', () => {
   it('replies to an everyday message without hotlines', async () => {
     signedIn();
     renderApp('/chat');
-    await pageTitle('AI Companion Chat');
+    await pageTitle('Companion Chat');
     vi.useFakeTimers();
     sendChat("I'm not feeling good");
     await act(() => vi.advanceTimersByTimeAsync(3000));
