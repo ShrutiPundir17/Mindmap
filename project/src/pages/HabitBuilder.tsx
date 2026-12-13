@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import { suggestHabits } from '../lib/insights';
 import { LIMITS } from '../lib/types';
+import { useToday } from '../lib/useToday';
 import { 
   Target, 
   Plus, 
@@ -25,20 +27,10 @@ const habitCategories = [
   { id: 'creative', name: 'Creative', icon: Music, color: 'var(--neutral-500)' },
 ];
 
-const suggestedHabits = [
-  { name: 'Morning Meditation', description: '10 minutes of mindfulness', category: 'mindfulness' },
-  { name: 'Gratitude Journal', description: 'Write 3 things you\'re grateful for', category: 'journaling' },
-  { name: 'Evening Walk', description: '20-minute walk in nature', category: 'exercise' },
-  { name: 'Deep Breathing', description: '5 minutes of deep breathing exercises', category: 'mindfulness' },
-  { name: 'Read for Pleasure', description: '15 minutes of reading', category: 'learning' },
-  { name: 'Hydration Check', description: 'Drink 8 glasses of water', category: 'selfcare' },
-  { name: 'Digital Detox', description: '1 hour without screens before bed', category: 'selfcare' },
-  { name: 'Creative Writing', description: 'Write for 15 minutes', category: 'creative' },
-];
-
 export default function HabitBuilder() {
   const { state, addHabit, toggleHabit } = useApp();
   const { habits } = state;
+  const { mood, suggestions } = suggestHabits(habits, state.moods, useToday());
   const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newHabit, setNewHabit] = useState({
@@ -71,12 +63,7 @@ export default function HabitBuilder() {
   return (
     <div className="animate-fade-in">
       {/* Header */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        marginBottom: 'var(--space-8)',
-      }}>
+      <div className="page-header">
         <div>
           <h1 style={{ 
             fontSize: 'var(--font-size-4xl)',
@@ -110,9 +97,9 @@ export default function HabitBuilder() {
       <div className="grid grid-cols-4 gap-6" style={{ marginBottom: 'var(--space-8)' }}>
         <div className="card" style={{ textAlign: 'center', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
           <Target size={32} color="var(--primary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
             {completedToday}/{totalHabits}
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Completed Today
           </p>
@@ -120,9 +107,9 @@ export default function HabitBuilder() {
 
         <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
           <CheckCircle2 size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
             {averageCompletion}%
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Completion Rate
           </p>
@@ -130,9 +117,9 @@ export default function HabitBuilder() {
 
         <div className="card" style={{ textAlign: 'center', background: 'var(--warning-50)', border: '1px solid var(--warning-200)' }}>
           <Flame size={32} color="var(--warning-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--warning-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--warning-600)', margin: '0 0 var(--space-2) 0' }}>
             {maxStreak}
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Best Streak
           </p>
@@ -140,9 +127,9 @@ export default function HabitBuilder() {
 
         <div className="card" style={{ textAlign: 'center', background: 'var(--secondary-50)', border: '1px solid var(--secondary-200)' }}>
           <Calendar size={32} color="var(--secondary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--secondary-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--secondary-600)', margin: '0 0 var(--space-2) 0' }}>
             {totalHabits}
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Total Habits
           </p>
@@ -152,12 +139,12 @@ export default function HabitBuilder() {
       {/* Add Habit Form */}
       {showForm && (
         <div className="card" style={{ marginBottom: 'var(--space-8)', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
-          <h3 style={{ marginBottom: 'var(--space-6)' }}>Create a New Habit</h3>
+          <h2 style={{ marginBottom: 'var(--space-6)' }}>Create a New Habit</h2>
           
           <form onSubmit={handleSubmit}>
             <div className="grid grid-cols-2 gap-6">
               <div>
-                <label style={{ 
+                <label htmlFor="habit-name" style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -166,7 +153,7 @@ export default function HabitBuilder() {
                 }}>
                   Habit Name
                 </label>
-                <input
+                <input id="habit-name"
                   type="text"
                   value={newHabit.name}
                   onChange={(e) => setNewHabit({ ...newHabit, name: e.target.value })}
@@ -178,7 +165,7 @@ export default function HabitBuilder() {
               </div>
 
               <div>
-                <label style={{ 
+                <label htmlFor="habit-category" style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -187,7 +174,7 @@ export default function HabitBuilder() {
                 }}>
                   Category
                 </label>
-                <select
+                <select id="habit-category"
                   value={newHabit.category}
                   onChange={(e) => setNewHabit({ ...newHabit, category: e.target.value })}
                   className="input"
@@ -202,7 +189,7 @@ export default function HabitBuilder() {
             </div>
 
             <div style={{ marginTop: 'var(--space-4)' }}>
-              <label style={{ 
+              <label htmlFor="habit-description" style={{ 
                 display: 'block',
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
@@ -211,7 +198,7 @@ export default function HabitBuilder() {
               }}>
                 Description
               </label>
-              <textarea
+              <textarea id="habit-description"
                 value={newHabit.description}
                 onChange={(e) => setNewHabit({ ...newHabit, description: e.target.value })}
                 placeholder="Describe your habit and any specific goals..."
@@ -240,7 +227,7 @@ export default function HabitBuilder() {
       <div className="grid grid-cols-2 gap-8">
         {/* Current Habits */}
         <div className="card">
-          <h3 style={{ marginBottom: 'var(--space-6)' }}>Today's Habits</h3>
+          <h2 style={{ marginBottom: 'var(--space-6)' }}>Today's Habits</h2>
           
           {habits.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -266,12 +253,15 @@ export default function HabitBuilder() {
                   >
                     <button
                       onClick={() => toggleHabit(habit.id)}
+                      aria-label={`${habit.name}, done today`}
+                      aria-pressed={habit.completed}
                       style={{
                         background: 'none',
                         border: 'none',
                         cursor: 'pointer',
-                        padding: 0,
-                        color: habit.completed ? 'var(--success-500)' : 'var(--neutral-400)',
+                        padding: 'var(--space-2)',
+                        margin: 'calc(-1 * var(--space-2))',
+                        color: habit.completed ? 'var(--success-600)' : 'var(--neutral-500)',
                       }}
                     >
                       {habit.completed ? (
@@ -296,7 +286,7 @@ export default function HabitBuilder() {
                     </div>
 
                     <div style={{ flex: 1 }}>
-                      <h4 style={{
+                      <h3 style={{
                         fontSize: 'var(--font-size-base)',
                         fontWeight: '600',
                         margin: '0 0 var(--space-1) 0',
@@ -304,7 +294,7 @@ export default function HabitBuilder() {
                         textDecoration: habit.completed ? 'line-through' : 'none',
                       }}>
                         {habit.name}
-                      </h4>
+                      </h3>
                       <p style={{
                         fontSize: 'var(--font-size-sm)',
                         color: 'var(--neutral-600)',
@@ -325,7 +315,7 @@ export default function HabitBuilder() {
                         <span style={{
                           fontSize: 'var(--font-size-sm)',
                           fontWeight: '600',
-                          color: 'var(--warning-600)',
+                          color: 'var(--warning-700)',
                         }}>
                           {habit.streak}
                         </span>
@@ -353,19 +343,22 @@ export default function HabitBuilder() {
 
         {/* Suggested Habits */}
         <div className="card">
-          <h3 style={{ marginBottom: 'var(--space-6)' }}>Suggested Habits</h3>
+          <h2 style={{ marginBottom: mood ? 'var(--space-2)' : 'var(--space-6)' }}>Suggested Habits</h2>
+          {mood && (
+            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
+              You've logged feeling {mood} this week, so habits some people find helpful for that come first.
+            </p>
+          )}
           
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-            {suggestedHabits
-              .filter(suggested => !habits.some(habit => habit.name === suggested.name))
-              .slice(0, 6)
-              .map((habit, index) => {
+            {suggestions.map(({ name, description, category: categoryId }) => {
+                const habit = { name, description, category: categoryId };
                 const category = habitCategories.find(c => c.id === habit.category);
                 const Icon = category?.icon || Target;
                 
                 return (
                   <div 
-                    key={index}
+                    key={name}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -391,13 +384,13 @@ export default function HabitBuilder() {
                     </div>
 
                     <div style={{ flex: 1 }}>
-                      <h4 style={{
+                      <h3 style={{
                         fontSize: 'var(--font-size-sm)',
                         fontWeight: '600',
                         margin: '0 0 var(--space-1) 0',
                       }}>
                         {habit.name}
-                      </h4>
+                      </h3>
                       <p style={{
                         fontSize: 'var(--font-size-xs)',
                         color: 'var(--neutral-600)',
@@ -409,6 +402,7 @@ export default function HabitBuilder() {
 
                     <button
                       onClick={() => save(habit)}
+                      aria-label={`Add ${name}`}
                       disabled={isSaving}
                       className="btn btn-sm btn-secondary"
                     >
@@ -420,7 +414,7 @@ export default function HabitBuilder() {
               })}
           </div>
 
-          {suggestedHabits.filter(suggested => !habits.some(habit => habit.name === suggested.name)).length === 0 && (
+          {suggestions.length === 0 && (
             <p style={{ textAlign: 'center', color: 'var(--neutral-500)', fontStyle: 'italic' }}>
               You've added all our suggested habits! Great job building your routine.
             </p>

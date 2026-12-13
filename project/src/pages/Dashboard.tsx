@@ -82,8 +82,8 @@ export default function Dashboard() {
       color: 'var(--warning-500)',
     },
     {
-      title: 'Join Support',
-      description: 'Connect with others',
+      title: 'Support Rooms',
+      description: 'Preview group support',
       link: '/support',
       icon: Users,
       color: 'var(--secondary-500)',
@@ -105,7 +105,7 @@ export default function Dashboard() {
           WebkitTextFillColor: 'transparent',
           backgroundClip: 'text',
         }}>
-          Welcome back, {user.name}! 👋
+          Welcome back, {user.name}! <span style={{ WebkitTextFillColor: 'initial' }}>👋</span>
         </h1>
         <p style={{ 
           fontSize: 'var(--font-size-lg)',
@@ -143,7 +143,7 @@ export default function Dashboard() {
               className="btn"
               style={{
                 background: 'white',
-                color: 'var(--primary-600)',
+                color: 'var(--primary-700)',
                 fontWeight: '600',
               }}
             >
@@ -194,14 +194,14 @@ export default function Dashboard() {
               >
                 <Icon size={24} color="white" />
               </div>
-              <h3 style={{
+              <p style={{
                 fontSize: 'var(--font-size-2xl)',
                 fontWeight: '700',
-                color: stat.color,
+                color: 'var(--neutral-800)',
                 margin: '0 0 var(--space-2) 0',
               }}>
                 {stat.value}{stat.max ? `/${stat.max}` : ''}
-              </h3>
+              </p>
               <p style={{
                 fontSize: 'var(--font-size-sm)',
                 color: 'var(--neutral-600)',
@@ -277,7 +277,7 @@ export default function Dashboard() {
         <div className="grid grid-cols-2 gap-8">
           {/* Recent Mood */}
           <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-4)' }}>Recent Mood Check-in</h3>
+            <h2 style={{ marginBottom: 'var(--space-4)' }}>Recent Mood Check-in</h2>
             {recentMood ? (
               <div>
                 <div style={{ 
@@ -341,7 +341,7 @@ export default function Dashboard() {
 
           {/* Habit Progress */}
           <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-4)' }}>Today's Habits</h3>
+            <h2 style={{ marginBottom: 'var(--space-4)' }}>Today's Habits</h2>
             {habits.length > 0 ? (
               <>
                 <div style={{ marginBottom: 'var(--space-4)' }}>

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,7 +12,9 @@ import {
   AlertTriangle, 
   User,
   Brain,
-  LogOut
+  LogOut,
+  Menu,
+  X
 } from 'lucide-react';
 
 interface LayoutProps {
@@ -37,19 +39,83 @@ export default function Layout({ children }: LayoutProps) {
   const handleLogout = () =>
     logout().catch(() => setError("You're still signed in. Check your connection and try again."));
 
+  // On small screens the menu is a drawer. It belongs to the page it was opened
+  // on, so going anywhere else closes it.
+  const [menuPage, setMenuPage] = useState<string | null>(null);
+  const isMenuOpen = menuPage === location.key;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
+  const main = useRef<HTMLElement>(null);
+
+  const closeMenu = () => {
+    setMenuPage(null);
+    menuButton.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    menu.current?.focus();
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeMenu();
+    };
+    // The drawer does not exist on wide screens.
+    const handleResize = () => {
+      if (window.innerWidth > 1024) setMenuPage(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isMenuOpen]);
+
+  useEffect(() => {
+    const page = navItems.find(({ path }) => path === location.pathname);
+    document.title = page ? `${page.label} | MindMate` : 'MindMate';
+  }, [location.pathname]);
+
+  // Moving to another page starts at its top, for eyes and for screen readers.
+  const shownPage = useRef(location.pathname);
+  useEffect(() => {
+    if (shownPage.current === location.pathname) return;
+    shownPage.current = location.pathname;
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    main.current?.focus({ preventScroll: true });
+  }, [location.pathname]);
+
+  // Keeps the keyboard and screen readers inside the open drawer.
+  const behindMenu = isMenuOpen ? { inert: '' } : {};
+
   return (
-    <div style={{ display: 'flex', minHeight: '100vh' }}>
+    <div className="app">
+      <a href="#main" className="skip-link" {...behindMenu}>Skip to main content</a>
+
+      <header className="topbar" {...behindMenu}>
+        <button
+          ref={menuButton}
+          className="btn btn-ghost icon-btn"
+          aria-label="Open menu"
+          aria-expanded={isMenuOpen}
+          aria-controls="menu"
+          onClick={() => setMenuPage(location.key)}
+        >
+          <Menu size={24} aria-hidden="true" />
+        </button>
+        <strong>MindMate</strong>
+        <Link to="/emergency" className="btn btn-sm btn-crisis">
+          <AlertTriangle size={16} aria-hidden="true" />
+          Crisis support
+        </Link>
+      </header>
+      {isMenuOpen && <div className="menu-overlay" onClick={closeMenu} />}
+
       {/* Sidebar */}
-      <nav style={{
-        width: '280px',
-        background: 'white',
-        borderRight: '1px solid var(--neutral-200)',
-        padding: 'var(--space-6)',
-        boxShadow: 'var(--shadow-lg)',
-        position: 'fixed',
-        height: '100vh',
-        overflowY: 'auto',
-      }}>
+      <nav id="menu" ref={menu} tabIndex={-1} aria-label="Main" className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
+        <button className="btn btn-ghost icon-btn menu-close" aria-label="Close menu" onClick={closeMenu}>
+          <X size={24} aria-hidden="true" />
+        </button>
+
         {/* Logo */}
         <div style={{
           display: 'flex',
@@ -63,14 +129,14 @@ export default function Layout({ children }: LayoutProps) {
         }}>
           <Brain size={32} />
           <div>
-            <h1 style={{ 
+            <p style={{ 
               fontSize: 'var(--font-size-xl)', 
               fontWeight: '700',
               margin: 0,
               lineHeight: 1,
             }}>
               MindMate
-            </h1>
+            </p>
             <p style={{ 
               fontSize: 'var(--font-size-sm)', 
               opacity: 0.9,
@@ -140,31 +206,8 @@ export default function Layout({ children }: LayoutProps) {
               <li key={item.path} style={{ marginBottom: 'var(--space-2)' }}>
                 <Link
                   to={item.path}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 'var(--space-3)',
-                    padding: 'var(--space-3) var(--space-4)',
-                    borderRadius: 'var(--radius-lg)',
-                    textDecoration: 'none',
-                    color: isActive ? 'var(--primary-600)' : 'var(--neutral-600)',
-                    background: isActive ? 'var(--primary-50)' : 'transparent',
-                    border: isActive ? '1px solid var(--primary-200)' : '1px solid transparent',
-                    fontWeight: isActive ? '600' : '500',
-                    transition: 'all 0.2s ease',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.background = 'var(--neutral-50)';
-                      e.currentTarget.style.borderColor = 'var(--neutral-200)';
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!isActive) {
-                      e.currentTarget.style.background = 'transparent';
-                      e.currentTarget.style.borderColor = 'transparent';
-                    }
-                  }}
+                  className="nav-link"
+                  aria-current={isActive ? 'page' : undefined}
                 >
                   <Icon size={20} />
                   {item.label}
@@ -178,30 +221,7 @@ export default function Layout({ children }: LayoutProps) {
         <div style={{ marginTop: 'var(--space-8)' }}>
           <button
             onClick={handleLogout}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 'var(--space-3)',
-              padding: 'var(--space-3) var(--space-4)',
-              borderRadius: 'var(--radius-lg)',
-              background: 'none',
-              border: '1px solid var(--neutral-200)',
-              color: 'var(--neutral-600)',
-              fontWeight: '500',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              width: '100%',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--error-50)';
-              e.currentTarget.style.borderColor = 'var(--error-200)';
-              e.currentTarget.style.color = 'var(--error-600)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'none';
-              e.currentTarget.style.borderColor = 'var(--neutral-200)';
-              e.currentTarget.style.color = 'var(--neutral-600)';
-            }}
+            className="nav-link sign-out"
           >
             <LogOut size={20} />
             Sign Out
@@ -216,30 +236,25 @@ export default function Layout({ children }: LayoutProps) {
           borderRadius: 'var(--radius-lg)',
           border: '1px solid var(--error-200)',
         }}>
-          <h4 style={{ 
+          <p style={{ 
             color: 'var(--error-700)',
             fontSize: 'var(--font-size-sm)',
             fontWeight: '600',
             margin: '0 0 var(--space-2) 0',
           }}>
             Need Help?
-          </h4>
+          </p>
           <p style={{ 
             fontSize: 'var(--font-size-xs)',
-            color: 'var(--error-600)',
+            color: 'var(--error-700)',
             margin: '0 0 var(--space-3) 0',
           }}>
             Crisis support is available 24/7
           </p>
           <Link 
             to="/emergency" 
-            className="btn btn-sm"
-            style={{
-              background: 'var(--error-500)',
-              color: 'white',
-              width: '100%',
-              fontSize: 'var(--font-size-xs)',
-            }}
+            className="btn btn-sm btn-crisis"
+            style={{ width: '100%' }}
           >
             <AlertTriangle size={16} />
             Get Support
@@ -248,12 +263,7 @@ export default function Layout({ children }: LayoutProps) {
       </nav>
 
       {/* Main Content */}
-      <main style={{
-        flex: 1,
-        marginLeft: '280px',
-        padding: 'var(--space-8)',
-        minHeight: '100vh',
-      }}>
+      <main id="main" ref={main} tabIndex={-1} className="main" {...behindMenu}>
         {error && (
           <div
             role="alert"

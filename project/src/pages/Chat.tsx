@@ -26,14 +26,20 @@ export default function Chat() {
     ...(pendingMessage ? [pendingMessage] : []),
   ];
   const [inputMessage, setInputMessage] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  // Goes to the start of the newest message. In a crisis it goes on far enough
+  // that the first hotline is in view, however small the screen.
   useEffect(() => {
-    scrollToBottom();
+    const box = boxRef.current!;
+    const { top, bottom } = box.getBoundingClientRect();
+    const newest = listRef.current!.lastElementChild!;
+    const hotline = newest.querySelector('[role="region"] a');
+    const toStart = newest.getBoundingClientRect().top - top - 16;
+    const toHotline = hotline ? hotline.getBoundingClientRect().bottom - bottom + 16 : toStart;
+    box.scrollTop += Math.max(toStart, toHotline);
   }, [state.chatHistory.length, pendingMessage]);
 
   const handleSendMessage = () => {
@@ -64,7 +70,9 @@ export default function Chat() {
 
     setInputMessage('');
     if (reply.isCrisis) {
-      // Show hotlines straight away rather than pretending to type.
+      // Show hotlines straight away rather than pretending to type, and put
+      // the on-screen keyboard away so that it does not cover them.
+      if (window.matchMedia?.('(pointer: coarse)').matches) inputRef.current?.blur();
       sendReply();
       return;
     }
@@ -86,10 +94,9 @@ export default function Chat() {
   ];
 
   return (
-    <div className="animate-fade-in" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="animate-fade-in full-height">
       {/* Header */}
-      <div style={{
-        padding: 'var(--space-6)',
+      <div className="panel-section chat-header" style={{
         borderBottom: '1px solid var(--neutral-200)',
         background: 'white',
         borderRadius: 'var(--radius-xl) var(--radius-xl) 0 0',
@@ -103,7 +110,7 @@ export default function Chat() {
           fontSize: 'var(--font-size-2xl)',
           color: 'var(--primary-600)',
         }}>
-          <Bot size={32} />
+          <Bot size={32} aria-hidden="true" />
           AI Companion Chat
         </h1>
         <p style={{ 
@@ -115,12 +122,8 @@ export default function Chat() {
       </div>
 
       {/* Quick Prompts */}
-      <div style={{
-        padding: 'var(--space-4) var(--space-6)',
-        background: 'var(--neutral-50)',
-        borderBottom: '1px solid var(--neutral-200)',
-      }}>
-        <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+      <div className="chat-prompts">
+        <div>
           {quickPrompts.map((prompt, index) => {
             const Icon = prompt.icon;
             return (
@@ -139,13 +142,12 @@ export default function Chat() {
       </div>
 
       {/* Messages */}
-      <div style={{
+      <div ref={boxRef} role="log" aria-label="Conversation" tabIndex={0} className="panel-section" style={{
         flex: 1,
         overflowY: 'auto',
-        padding: 'var(--space-6)',
         background: 'linear-gradient(135deg, var(--primary-50) 0%, var(--secondary-50) 100%)',
       }}>
-        <div style={{ maxWidth: '800px', margin: '0 auto' }}>
+        <div ref={listRef} style={{ maxWidth: '800px', margin: '0 auto' }}>
           {messages.map((message) => (
             <div
               key={message.id}
@@ -156,8 +158,7 @@ export default function Chat() {
                 animation: 'slideIn 0.3s ease-out',
               }}
             >
-              <div style={{
-                maxWidth: '70%',
+              <div className="chat-message" style={{
                 display: 'flex',
                 alignItems: 'flex-start',
                 gap: 'var(--space-3)',
@@ -186,7 +187,7 @@ export default function Chat() {
                 {/* Message Bubble */}
                 <div style={{
                   background: message.type === 'user' 
-                    ? 'var(--primary-500)' 
+                    ? 'var(--primary-700)' 
                     : 'white',
                   color: message.type === 'user' ? 'white' : 'var(--neutral-800)',
                   padding: 'var(--space-4) var(--space-5)',
@@ -206,7 +207,7 @@ export default function Chat() {
                   {message.isCrisis && <CrisisHotlines />}
                   <div style={{
                     fontSize: 'var(--font-size-xs)',
-                    opacity: 0.7,
+                    opacity: 0.85,
                     marginTop: 'var(--space-2)',
                   }}>
                     {message.timestamp.toLocaleString([], { 
@@ -268,14 +269,11 @@ export default function Chat() {
               </div>
             </div>
           )}
-          
-          <div ref={messagesEndRef} />
         </div>
       </div>
 
       {/* Input */}
-      <div style={{
-        padding: 'var(--space-6)',
+      <div className="panel-section" style={{
         borderTop: '1px solid var(--neutral-200)',
         background: 'white',
       }}>
@@ -287,10 +285,12 @@ export default function Chat() {
           }}>
             <div style={{ flex: 1 }}>
               <textarea
+                ref={inputRef}
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
                 maxLength={LIMITS.chatMessage}
+                aria-label="Your message"
                 placeholder="Share what's on your mind..."
                 className="input"
                 style={{
@@ -304,6 +304,7 @@ export default function Chat() {
             </div>
             <button
               onClick={handleSendMessage}
+              aria-label="Send"
               disabled={!inputMessage.trim() || isTyping}
               className="btn btn-primary"
               style={{

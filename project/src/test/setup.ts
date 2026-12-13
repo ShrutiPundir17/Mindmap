@@ -9,8 +9,9 @@ Object.defineProperty(globalThis, 'localStorage', {
   value: jsdom.window.localStorage,
 });
 
-// jsdom does not implement scrolling, which the chat page uses.
-Element.prototype.scrollIntoView = () => {};
+// jsdom does not implement scrolling, which happens when the page changes.
+jsdom.window.scrollTo = () => {};
+window.scrollTo = () => {};
 
 afterEach(() => {
   cleanup();
