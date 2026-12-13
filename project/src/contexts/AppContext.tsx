@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
+import React, { createContext, useContext, useReducer, ReactNode, useEffect, useMemo } from 'react';
 import { useAuth } from './AuthContext';
+import { bestStreak, currentStreak, readCompletions, toggleDay } from '../lib/habits';
+import { useToday } from '../lib/useToday';
 
 interface MoodEntry {
   id: string;
@@ -14,9 +16,14 @@ interface Habit {
   name: string;
   description: string;
   category: string;
-  streak: number;
+  completions: string[]; // days done, as 'yyyy-MM-dd'
+}
+
+// A habit plus what its completions mean today. Never saved.
+interface HabitStatus extends Habit {
   completed: boolean;
-  lastCompleted?: Date;
+  streak: number;
+  bestStreak: number;
 }
 
 export interface ChatMessage {
@@ -24,7 +31,7 @@ export interface ChatMessage {
   type: 'user' | 'ai';
   content: string;
   timestamp: Date;
-  mood?: string;
+  isCrisis?: boolean;
 }
 
 interface ChatExchange {
@@ -43,20 +50,27 @@ type AppAction =
   | { type: 'LOAD_USER_DATA'; payload: Partial<AppState> }
   | { type: 'ADD_MOOD'; payload: MoodEntry }
   | { type: 'ADD_HABIT'; payload: Habit }
-  | { type: 'TOGGLE_HABIT'; payload: string }
+  | { type: 'TOGGLE_HABIT'; payload: { habitId: string; day: string } }
   | { type: 'ADD_CHAT_MESSAGE'; payload: ChatExchange }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'RESET_DATA' };
 
 // Dates become ISO strings once saved to localStorage.
 type SavedMood = Omit<MoodEntry, 'timestamp'> & { timestamp: string };
-type SavedHabit = Omit<Habit, 'lastCompleted'> & { lastCompleted?: string };
+type SavedHabit = Omit<Habit, 'completions'> & Parameters<typeof readCompletions>[0];
+type SavedMessage = Omit<ChatMessage, 'timestamp'> & { timestamp: string };
+type SavedExchange = { userMessage: SavedMessage; aiResponse: SavedMessage };
+
+const readMessage = (message: SavedMessage): ChatMessage => ({
+  ...message,
+  timestamp: new Date(message.timestamp),
+});
 
 interface AppContextType {
-  state: AppState;
+  state: Omit<AppState, 'habits'> & { habits: HabitStatus[] };
   dispatch: React.Dispatch<AppAction>;
   addMoodEntry: (mood: string, intensity: number, notes: string) => void;
-  addHabit: (habit: Omit<Habit, 'id' | 'streak' | 'completed'>) => void;
+  addHabit: (habit: Omit<Habit, 'id' | 'completions'>) => void;
   toggleHabit: (habitId: string) => void;
   addChatMessage: (message: ChatExchange) => void;
 }
@@ -91,13 +105,8 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return {
         ...state,
         habits: state.habits.map(habit =>
-          habit.id === action.payload
-            ? {
-                ...habit,
-                completed: !habit.completed,
-                streak: !habit.completed ? habit.streak + 1 : habit.streak,
-                lastCompleted: !habit.completed ? new Date() : habit.lastCompleted,
-              }
+          habit.id === action.payload.habitId
+            ? { ...habit, completions: toggleDay(habit.completions, action.payload.day) }
             : habit
         ),
       };
@@ -121,6 +130,18 @@ function appReducer(state: AppState, action: AppAction): AppState {
 export function AppProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(appReducer, initialState);
   const { state: authState } = useAuth();
+  const today = useToday();
+
+  const habits = useMemo(
+    () =>
+      state.habits.map(habit => ({
+        ...habit,
+        completed: habit.completions.includes(today),
+        streak: currentStreak(habit.completions, today),
+        bestStreak: bestStreak(habit.completions),
+      })),
+    [state.habits, today]
+  );
 
   // Load user-specific data when user logs in
   useEffect(() => {
@@ -137,8 +158,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
               timestamp: new Date(mood.timestamp),
             })) || [],
             habits: userData.habits?.map((habit: SavedHabit) => ({
-              ...habit,
-              lastCompleted: habit.lastCompleted ? new Date(habit.lastCompleted) : undefined,
+              id: habit.id,
+              name: habit.name,
+              description: habit.description,
+              category: habit.category,
+              completions: readCompletions(habit),
+            })) || [],
+            chatHistory: userData.chatHistory?.map((exchange: SavedExchange) => ({
+              userMessage: readMessage(exchange.userMessage),
+              aiResponse: readMessage(exchange.aiResponse),
             })) || [],
           };
           dispatch({ type: 'LOAD_USER_DATA', payload: processedData });
@@ -169,18 +197,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'ADD_MOOD', payload: entry });
   };
 
-  const addHabit = (habitData: Omit<Habit, 'id' | 'streak' | 'completed'>) => {
+  const addHabit = (habitData: Omit<Habit, 'id' | 'completions'>) => {
     const habit: Habit = {
       ...habitData,
       id: Date.now().toString(),
-      streak: 0,
-      completed: false,
+      completions: [],
     };
     dispatch({ type: 'ADD_HABIT', payload: habit });
   };
 
   const toggleHabit = (habitId: string) => {
-    dispatch({ type: 'TOGGLE_HABIT', payload: habitId });
+    dispatch({ type: 'TOGGLE_HABIT', payload: { habitId, day: today } });
   };
 
   const addChatMessage = (message: ChatExchange) => {
@@ -190,7 +217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        state,
+        state: { ...state, habits },
         dispatch,
         addMoodEntry,
         addHabit,

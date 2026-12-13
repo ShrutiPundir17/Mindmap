@@ -8,19 +8,7 @@ import {
   BarChart3
 } from 'lucide-react';
 import { format, subDays, isToday } from 'date-fns';
-
-const moodOptions = [
-  { name: 'ecstatic', emoji: '🤩', color: 'var(--success-500)', value: 10 },
-  { name: 'happy', emoji: '😊', color: 'var(--success-400)', value: 9 },
-  { name: 'good', emoji: '😌', color: 'var(--success-300)', value: 8 },
-  { name: 'okay', emoji: '😐', color: 'var(--warning-400)', value: 7 },
-  { name: 'meh', emoji: '😑', color: 'var(--neutral-400)', value: 6 },
-  { name: 'down', emoji: '😔', color: 'var(--warning-500)', value: 5 },
-  { name: 'sad', emoji: '😢', color: 'var(--error-400)', value: 4 },
-  { name: 'anxious', emoji: '😰', color: 'var(--error-500)', value: 3 },
-  { name: 'stressed', emoji: '😫', color: 'var(--error-600)', value: 2 },
-  { name: 'terrible', emoji: '😭', color: 'var(--error-700)', value: 1 },
-];
+import { averageMoodScore, findMood, moodOptions } from '../lib/moods';
 
 export default function MoodTracker() {
   const { state, addMoodEntry } = useApp();
@@ -47,9 +35,7 @@ export default function MoodTracker() {
     const dayMoods = moods.filter(mood => 
       format(mood.timestamp, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
     );
-    const avgMood = dayMoods.length > 0 
-      ? dayMoods.reduce((acc, mood) => acc + mood.intensity, 0) / dayMoods.length
-      : 0;
+    const avgMood = averageMoodScore(dayMoods) ?? 0;
     
     return {
       date: format(date, 'MMM dd'),
@@ -106,7 +92,7 @@ export default function MoodTracker() {
         <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
           <Heart size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
           <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
-            {avgMoodThisWeek.toFixed(1)}/10
+            {avgMoodThisWeek ? `${avgMoodThisWeek.toFixed(1)}/10` : '–'}
           </h3>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Average This Week
@@ -164,7 +150,7 @@ export default function MoodTracker() {
                         ? `2px solid ${mood.color}` 
                         : '2px solid var(--neutral-200)',
                       background: selectedMood === mood.name 
-                        ? `${mood.color}20` 
+                        ? `color-mix(in srgb, ${mood.color} 12%, white)` 
                         : 'white',
                       display: 'flex',
                       flexDirection: 'column',
@@ -305,7 +291,7 @@ export default function MoodTracker() {
           <h3 style={{ marginBottom: 'var(--space-6)' }}>Recent Entries</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '240px', overflowY: 'auto' }}>
             {moods.slice(0, 5).map((mood) => {
-              const moodData = moodOptions.find(m => m.name === mood.mood);
+              const moodData = findMood(mood.mood);
               return (
                 <div 
                   key={mood.id}

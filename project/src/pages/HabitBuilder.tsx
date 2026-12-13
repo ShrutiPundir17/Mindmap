@@ -60,7 +60,7 @@ export default function HabitBuilder() {
 
   const completedToday = habits.filter(h => h.completed).length;
   const totalHabits = habits.length;
-  const maxStreak = Math.max(...habits.map(h => h.streak), 0);
+  const maxStreak = Math.max(...habits.map(h => h.bestStreak), 0);
   const averageCompletion = totalHabits > 0 ? Math.round((completedToday / totalHabits) * 100) : 0;
 
   return (

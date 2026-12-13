@@ -1,19 +1,30 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp, type ChatMessage as Message } from '../contexts/AppContext';
+import CrisisHotlines from '../components/CrisisHotlines';
+import { generateReply } from '../lib/chatReply';
+import { isToday } from 'date-fns';
 import { Send, Bot, User, Lightbulb, Heart, Smile } from 'lucide-react';
 
+const greeting =
+  "Hello! I'm your AI companion. I'm here to listen and support you. How are you feeling today?";
+
 export default function Chat() {
-  const { addChatMessage } = useApp();
-  const [messages, setMessages] = useState<Message[]>([
+  const { state, addChatMessage } = useApp();
+  const [openedAt] = useState(() => new Date());
+  const [pendingMessage, setPendingMessage] = useState<Message | null>(null);
+  const isTyping = pendingMessage !== null;
+
+  const messages: Message[] = [
     {
-      id: '1',
+      id: 'greeting',
       type: 'ai',
-      content: 'Hello! I\'m your AI companion. I\'m here to listen and support you. How are you feeling today?',
-      timestamp: new Date(),
-    }
-  ]);
+      content: greeting,
+      timestamp: state.chatHistory[0]?.userMessage.timestamp ?? openedAt,
+    },
+    ...state.chatHistory.flatMap(exchange => [exchange.userMessage, exchange.aiResponse]),
+    ...(pendingMessage ? [pendingMessage] : []),
+  ];
   const [inputMessage, setInputMessage] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -22,71 +33,41 @@ export default function Chat() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [state.chatHistory.length, pendingMessage]);
 
-  const generateAIResponse = (userMessage: string): string => {
-    const lowerMessage = userMessage.toLowerCase();
-    
-    // Mood detection and appropriate responses
-    if (lowerMessage.includes('sad') || lowerMessage.includes('depressed') || lowerMessage.includes('down')) {
-      return "I hear that you're feeling sad, and I want you to know that these feelings are valid. It's okay to have difficult days. Sometimes talking about what's weighing on you can help. Would you like to share what's been on your mind lately?";
-    }
-    
-    if (lowerMessage.includes('anxious') || lowerMessage.includes('worried') || lowerMessage.includes('stress')) {
-      return "Anxiety can feel overwhelming, but you're not alone in this. Try taking a few deep breaths with me - in for 4 counts, hold for 4, out for 4. What's causing you the most stress right now? Sometimes breaking things down into smaller pieces can make them feel more manageable.";
-    }
-    
-    if (lowerMessage.includes('happy') || lowerMessage.includes('good') || lowerMessage.includes('great')) {
-      return "I'm so glad to hear you're feeling positive! It's wonderful when we can recognize and celebrate these good moments. What's been contributing to these happy feelings? Sharing joy can help us remember what brings us peace.";
-    }
-    
-    if (lowerMessage.includes('tired') || lowerMessage.includes('exhausted') || lowerMessage.includes('sleep')) {
-      return "Feeling tired can really affect our mood and perspective. Are you getting enough rest? Sometimes our minds are as tired as our bodies. Have you tried any relaxation techniques before bed? I can suggest some if you'd like.";
-    }
-    
-    if (lowerMessage.includes('lonely') || lowerMessage.includes('alone') || lowerMessage.includes('isolated')) {
-      return "Loneliness is one of the most difficult feelings to experience, but reaching out here shows your strength. You're taking a positive step by connecting. Remember, feeling lonely doesn't mean you're truly alone - there are people who care about you, even when it doesn't feel that way.";
-    }
-    
-    // Default supportive responses
-    const supportiveResponses = [
-      "Thank you for sharing that with me. Your feelings and experiences matter. Tell me more about what's been on your mind.",
-      "I appreciate you opening up. It takes courage to talk about how we're feeling. What would be most helpful for you right now?",
-      "I'm here to listen without judgment. Sometimes just expressing our thoughts can bring clarity. How has your day been treating you?",
-      "Your wellbeing is important. I'm glad you're taking time to check in with yourself. What's one thing that brought you even a small moment of peace today?",
-      "Every feeling you have is valid, and I'm honored you're sharing with me. What support do you feel you need most right now?"
-    ];
-    
-    return supportiveResponses[Math.floor(Math.random() * supportiveResponses.length)];
-  };
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
+  const handleSendMessage = () => {
+    if (!inputMessage.trim() || isTyping) return;
 
     const userMessage: Message = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       type: 'user',
       content: inputMessage,
       timestamp: new Date(),
     };
+    const reply = generateReply(inputMessage);
 
-    setMessages(prev => [...prev, userMessage]);
+    const sendReply = () => {
+      addChatMessage({
+        userMessage,
+        aiResponse: {
+          id: crypto.randomUUID(),
+          type: 'ai',
+          content: reply.content,
+          timestamp: new Date(),
+          isCrisis: reply.isCrisis,
+        },
+      });
+      setPendingMessage(null);
+    };
+
     setInputMessage('');
-    setIsTyping(true);
-
-    // Simulate AI thinking time
-    setTimeout(() => {
-      const aiResponse: Message = {
-        id: (Date.now() + 1).toString(),
-        type: 'ai',
-        content: generateAIResponse(inputMessage),
-        timestamp: new Date(),
-      };
-
-      setMessages(prev => [...prev, aiResponse]);
-      setIsTyping(false);
-      addChatMessage({ userMessage, aiResponse });
-    }, 1500 + Math.random() * 1000);
+    if (reply.isCrisis) {
+      // Show hotlines straight away rather than pretending to type.
+      sendReply();
+      return;
+    }
+    setPendingMessage(userMessage);
+    setTimeout(sendReply, 1500 + Math.random() * 1000);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -220,12 +201,14 @@ export default function Chat() {
                   }}>
                     {message.content}
                   </p>
+                  {message.isCrisis && <CrisisHotlines />}
                   <div style={{
                     fontSize: 'var(--font-size-xs)',
                     opacity: 0.7,
                     marginTop: 'var(--space-2)',
                   }}>
-                    {message.timestamp.toLocaleTimeString([], { 
+                    {message.timestamp.toLocaleString([], { 
+                      ...(isToday(message.timestamp) ? {} : { month: 'short', day: 'numeric' }),
                       hour: '2-digit', 
                       minute: '2-digit' 
                     })}

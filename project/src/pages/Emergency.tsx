@@ -288,7 +288,7 @@ export default function Emergency() {
             }}>
               For crisis support outside the US, visit{' '}
               <a 
-                href="https://www.iasp.info/resources/Crisis_Centres/" 
+                href="https://www.iasp.info/crisis-centres-helplines/" 
                 target="_blank" 
                 rel="noopener noreferrer"
                 style={{ color: 'var(--warning-700)', textDecoration: 'underline' }}

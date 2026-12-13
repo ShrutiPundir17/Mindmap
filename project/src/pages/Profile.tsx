@@ -14,6 +14,7 @@ import {
   Heart
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { averageMoodScore } from '../lib/moods';
 
 export default function Profile() {
   const { state } = useApp();
@@ -27,10 +28,8 @@ export default function Profile() {
   const totalMoodEntries = moods.length;
   const totalHabits = habits.length;
   const completedHabits = habits.filter(h => h.completed).length;
-  const longestStreak = habits.length > 0 ? Math.max(...habits.map(h => h.streak)) : 0;
-  const avgMoodScore = moods.length > 0 
-    ? (moods.reduce((acc, mood) => acc + mood.intensity, 0) / moods.length).toFixed(1)
-    : '0';
+  const longestStreak = habits.length > 0 ? Math.max(...habits.map(h => h.bestStreak)) : 0;
+  const avgMoodScore = (averageMoodScore(moods) ?? 0).toFixed(1);
 
   const achievements = [
     {
