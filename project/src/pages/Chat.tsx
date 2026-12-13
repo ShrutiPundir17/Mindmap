@@ -1,17 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useApp } from '../contexts/AppContext';
+import { useApp, type ChatMessage as Message } from '../contexts/AppContext';
 import { Send, Bot, User, Lightbulb, Heart, Smile } from 'lucide-react';
 
-interface Message {
-  id: string;
-  type: 'user' | 'ai';
-  content: string;
-  timestamp: Date;
-  mood?: string;
-}
-
 export default function Chat() {
-  const { state, addChatMessage } = useApp();
+  const { addChatMessage } = useApp();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: '1',

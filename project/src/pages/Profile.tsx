@@ -1,10 +1,9 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { 
   User, 
   Settings, 
-  Bell, 
   Shield, 
   Download,
   Trash2,
