@@ -553,6 +553,12 @@ textarea {
   gap: var(--space-3);
 }
 
+/* Habits */
+.habit-row {
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
 /* Deleting, with a question first */
 .delete-open {
   padding: var(--space-2);
@@ -1040,8 +1046,22 @@ textarea {
     padding: var(--space-4);
   }
 
-  .chat-header p {
+  /* Keeps the header to one line, so that a crisis reply has room to show. */
+  .chat-header > p {
     display: none;
+  }
+
+  .wide-only {
+    display: none !important; /* Over a display set on the element. */
+  }
+
+  .habit-row {
+    gap: var(--space-3);
+    padding: var(--space-3);
+  }
+
+  .chat-header {
+    padding-block: var(--space-3);
   }
 
   .chat-message {

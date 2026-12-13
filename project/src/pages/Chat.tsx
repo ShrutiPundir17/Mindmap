@@ -122,7 +122,7 @@ export default function Chat() {
               question="Delete every message in this chat? This can't be undone."
               onDelete={clearChat}
             >
-              Clear chat
+              <span className="wide-only">Clear chat</span>
             </DeleteButton>
           )}
         </div>

@@ -239,12 +239,11 @@ export default function HabitBuilder() {
                 return (
                   <div 
                     key={habit.id}
+                    className="habit-row"
                     style={{
                       display: 'flex',
                       flexWrap: 'wrap',
                       alignItems: 'center',
-                      gap: 'var(--space-4)',
-                      padding: 'var(--space-4)',
                       background: habit.completed ? 'var(--success-50)' : 'var(--neutral-50)',
                       borderRadius: 'var(--radius-lg)',
                       border: habit.completed 
@@ -274,6 +273,7 @@ export default function HabitBuilder() {
                     </button>
 
                     <div 
+                      className="wide-only"
                       style={{
                         width: '40px',
                         height: '40px',

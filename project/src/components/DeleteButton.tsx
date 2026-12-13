@@ -50,10 +50,17 @@ export default function DeleteButton({ label, question, onDelete, children }: De
       <p role={step === 'failed' ? 'alert' : undefined}>
         {step === 'failed' ? "That wasn't deleted. Check your connection and try again." : question}
       </p>
-      <button className="btn btn-sm btn-crisis" disabled={step === 'busy'} onClick={confirm}>Delete</button>
-      <button ref={keep} className="btn btn-sm btn-secondary" disabled={step === 'busy'} onClick={() => setStep('closed')}>
-        Keep
-      </button>
+      <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        <button className="btn btn-sm btn-crisis" disabled={step === 'busy'} onClick={confirm}>Delete</button>
+        <button
+          ref={keep}
+          className="btn btn-sm btn-secondary"
+          disabled={step === 'busy'}
+          onClick={() => setStep('closed')}
+        >
+          Keep
+        </button>
+      </div>
     </div>
   );
 }
