@@ -5,7 +5,11 @@ import { CONTACT_EMAIL, MIN_AGE, OPERATOR, POLICY_DATE } from '../lib/policy';
 // Describes what the app really does. Any change to what is stored, for how
 // long, or who receives it must be made here too, with a new POLICY_DATE.
 export default function Privacy() {
-  const contact = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>;
+  const contact = CONTACT_EMAIL.endsWith('@example.com') ? (
+    <>{CONTACT_EMAIL} (a sample address: the real one is coming soon)</>
+  ) : (
+    <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+  );
   return (
     <article className="card prose animate-fade-in">
       <h1 className="page-title">Privacy policy</h1>
