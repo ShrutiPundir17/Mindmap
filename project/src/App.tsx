@@ -5,6 +5,7 @@ import AuthForm from './components/AuthForm';
 import Layout from './components/Layout';
 import ErrorBoundary from './components/ErrorBoundary';
 import PublicPage from './components/PublicPage';
+import MoodDot from './components/MoodDot';
 import NeedsData from './components/NeedsData';
 import ResetPassword from './components/ResetPassword';
 import Dashboard from './pages/Dashboard';
@@ -28,33 +29,9 @@ function AppContent() {
 
   if (state.isLoading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'linear-gradient(135deg, var(--primary-100) 0%, var(--secondary-100) 100%)',
-      }}>
-        <div style={{ textAlign: 'center' }}>
-          <div style={{
-            width: '60px',
-            height: '60px',
-            border: '4px solid var(--primary-200)',
-            borderTop: '4px solid var(--primary-500)',
-            borderRadius: '50%',
-            animation: 'spin 1s linear infinite',
-            margin: '0 auto var(--space-4) auto',
-          }} />
-          <p style={{ color: 'var(--neutral-600)' }}>Loading MindMate...</p>
-        </div>
-        <style>
-          {`
-            @keyframes spin {
-              0% { transform: rotate(0deg); }
-              100% { transform: rotate(360deg); }
-            }
-          `}
-        </style>
+      <div className="loading" role="status">
+        <MoodDot score={8} size={72} />
+        Loading MindMate...
       </div>
     );
   }

@@ -7,21 +7,21 @@ export default function HabitInsights({ habits, moods, today }: { habits: Habit[
     <section className="card" aria-labelledby="habit-insights-title">
       <h2 id="habit-insights-title">Habits and your mood</h2>
       {links.length === 0 ? (
-        <p style={{ margin: 0, color: 'var(--neutral-600)' }}>
+        <p className="muted" style={{ margin: 0 }}>
           Nothing stands out yet. Keep logging your mood on days with and without your habits, and any pattern will
           show here.
         </p>
       ) : (
         <>
-          <ul style={{ margin: '0 0 var(--space-4)', paddingLeft: 'var(--space-5)' }}>
+          <ul className="plain links">
             {links.map(({ name, doneScore, otherScore }) => (
-              <li key={name} style={{ marginBottom: 'var(--space-2)' }}>
+              <li key={name}>
                 On days with <strong>{name}</strong>, your mood averaged <strong>{doneScore.toFixed(1)}</strong>. On
                 other days it was {otherScore.toFixed(1)}.
               </li>
             ))}
           </ul>
-          <p style={{ margin: 0, fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
+          <p className="muted" style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
             From the last 90 days. These went together, but one may not have caused the other.
           </p>
         </>

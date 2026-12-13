@@ -1,17 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
-import { 
-  User, 
-  Settings, 
-  Download,
-  Trash2,
-  Edit3,
-  Calendar,
-  Award,
-  TrendingUp,
-  Heart
-} from 'lucide-react';
+import { Activity, Check, Download, Flame, Heart, Pencil, Sprout, Sun, Trash2 } from 'lucide-react';
+import Avatar, { AVATARS } from '../components/Avatar';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { averageMoodScore } from '../lib/moods';
@@ -68,458 +59,170 @@ export default function Profile() {
     }
   };
 
-  const totalMoodEntries = moods.length;
-  const totalHabits = habits.length;
-  const completedHabits = habits.filter(h => h.completed).length;
-  const longestStreak = habits.length > 0 ? Math.max(...habits.map(h => h.bestStreak)) : 0;
-  const avgMoodScore = (averageMoodScore(moods) ?? 0).toFixed(1);
+  const longestStreak = Math.max(...habits.map(h => h.bestStreak), 0);
+  const average = averageMoodScore(moods);
 
-  const achievements = [
+  const numbers = [
+    ['Moods logged', moods.length],
+    ['Average mood', average === null ? 'None yet' : average.toFixed(1)],
+    ['Habits', habits.length],
+    ['Longest streak', `${longestStreak} ${longestStreak === 1 ? 'day' : 'days'}`],
+  ];
+
+  const milestones = [
+    { title: 'First check-in', description: 'Log a mood', icon: Heart, isEarned: moods.length > 0 },
+    { title: 'Ten check-ins', description: 'Log ten moods', icon: Activity, isEarned: moods.length >= 10 },
+    { title: 'First habit', description: 'Choose something to keep doing', icon: Sprout, isEarned: habits.length > 0 },
+    { title: 'A week in a row', description: 'Do one habit seven days running', icon: Flame, isEarned: longestStreak >= 7 },
     {
-      title: 'First Steps',
-      description: 'Completed your first mood check-in',
-      earned: totalMoodEntries > 0,
-      icon: '🎯',
-    },
-    {
-      title: 'Habit Builder',
-      description: 'Created your first habit',
-      earned: totalHabits > 0,
-      icon: '🏗️',
-    },
-    {
-      title: 'Streak Master',
-      description: 'Maintained a 7-day habit streak',
-      earned: longestStreak >= 7,
-      icon: '🔥',
-    },
-    {
-      title: 'Mood Tracker',
-      description: 'Logged 10 mood entries',
-      earned: totalMoodEntries >= 10,
-      icon: '📊',
-    },
-    {
-      title: 'Consistency Champion',
-      description: 'Completed all habits for a day',
-      earned: totalHabits > 0 && completedHabits === totalHabits,
-      icon: '👑',
+      title: 'A full day',
+      description: 'Do every habit today',
+      icon: Sun,
+      isEarned: habits.length > 0 && habits.every(h => h.completed),
     },
   ];
 
-  const earnedAchievements = achievements.filter(a => a.earned);
-
   const tabs = [
-    { id: 'profile', label: 'Profile', icon: User },
-    { id: 'stats', label: 'Statistics', icon: TrendingUp },
-    { id: 'achievements', label: 'Achievements', icon: Award },
-    { id: 'settings', label: 'Settings', icon: Settings },
+    { id: 'profile', label: 'About you' },
+    { id: 'milestones', label: 'Milestones' },
+    { id: 'settings', label: 'Settings' },
   ];
 
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div style={{ marginBottom: 'var(--space-8)' }}>
-        <h1 style={{ 
-          fontSize: 'var(--font-size-4xl)',
-          fontWeight: '700',
-          marginBottom: 'var(--space-2)',
-          background: 'var(--gradient-primary)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
-          backgroundClip: 'text',
-        }}>
-          Profile
-        </h1>
-        <p style={{ 
-          fontSize: 'var(--font-size-lg)',
-          color: 'var(--neutral-600)',
-          margin: 0,
-        }}>
-          Manage your account and view your wellness journey
-        </p>
-      </div>
-
-      {/* Profile Header Card */}
-      <div className="card" style={{ marginBottom: 'var(--space-8)', background: 'var(--gradient-primary)', color: 'white' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-6)' }}>
-          <div style={{
-            width: '100px',
-            height: '100px',
-            borderRadius: '50%',
-            background: 'rgba(255, 255, 255, 0.2)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 'var(--font-size-4xl)',
-            border: '3px solid rgba(255, 255, 255, 0.3)',
-          }}>
-            {user.avatar}
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', marginBottom: 'var(--space-2)' }}>
-              {isEditing ? (
-                <input
-                  type="text"
-                  value={editedName}
-                  onChange={(e) => setEditedName(e.target.value)}
-                  style={{
-                    background: 'rgba(255, 255, 255, 0.2)',
-                    border: '1px solid rgba(255, 255, 255, 0.3)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: 'var(--space-2) var(--space-3)',
-                    color: 'white',
-                    fontSize: 'var(--font-size-2xl)',
-                    fontWeight: '700',
-                  }}
-                  aria-label="Your name"
-                  maxLength={LIMITS.name}
-                  onBlur={saveName}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
-                  }}
-                  autoFocus
-                />
-              ) : (
-                <h2 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', margin: 0 }}>
-                  {user.name}
-                </h2>
-              )}
-              <button
-                aria-label="Edit name"
-                // Keeps focus in the input, so its onBlur is what saves.
-                onMouseDown={(e) => isEditing && e.preventDefault()}
-                onClick={() => (isEditing ? saveName() : setIsEditing(true))}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.2)',
-                  border: '1px solid rgba(255, 255, 255, 0.3)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: 'var(--space-2)',
-                  color: 'white',
-                  cursor: 'pointer',
+    <div className="page">
+      <header className="profile-head">
+        <Avatar avatar={user.avatar} name={user.name} size={112} />
+        <div className="grow">
+          <div className="profile-name">
+            {isEditing ? (
+              <input
+                type="text"
+                value={editedName}
+                onChange={e => setEditedName(e.target.value)}
+                className="input"
+                aria-label="Your name"
+                maxLength={LIMITS.name}
+                onBlur={saveName}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') e.currentTarget.blur();
                 }}
-              >
-                <Edit3 size={16} />
-              </button>
-            </div>
-            <p style={{ fontSize: 'var(--font-size-base)', opacity: 0.9, margin: 0 }}>
-              Member since {format(user.joinedDate, 'MMMM yyyy')}
-            </p>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <div style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', marginBottom: 'var(--space-1)' }}>
-              {earnedAchievements.length}
-            </div>
-            <div style={{ fontSize: 'var(--font-size-sm)', opacity: 0.9 }}>
-              Achievements
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ marginBottom: 'var(--space-6)' }}>
-        <div style={{ 
-          display: 'flex', 
-          gap: 'var(--space-2)',
-          borderBottom: '1px solid var(--neutral-200)',
-          overflowX: 'auto',
-        }}>
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                aria-pressed={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 'var(--space-2)',
-                  padding: 'var(--space-3) var(--space-4)',
-                  background: 'none',
-                  border: 'none',
-                  borderBottom: activeTab === tab.id ? '2px solid var(--primary-500)' : '2px solid transparent',
-                  color: activeTab === tab.id ? 'var(--primary-600)' : 'var(--neutral-600)',
-                  fontWeight: activeTab === tab.id ? '600' : '500',
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                }}
-              >
-                <Icon size={18} />
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Tab Content */}
-      {activeTab === 'profile' && (
-        <div className="grid grid-cols-2 gap-8">
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-6)' }}>Personal Information</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div>
-                <label htmlFor="profile-name" style={{ 
-                  display: 'block',
-                  fontSize: 'var(--font-size-sm)',
-                  fontWeight: '600',
-                  color: 'var(--neutral-700)',
-                  marginBottom: 'var(--space-2)',
-                }}>
-                  Display Name
-                </label>
-                <input
-                  id="profile-name"
-                  type="text"
-                  value={user.name}
-                  className="input"
-                  readOnly
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-email" style={{ 
-                  display: 'block',
-                  fontSize: 'var(--font-size-sm)',
-                  fontWeight: '600',
-                  color: 'var(--neutral-700)',
-                  marginBottom: 'var(--space-2)',
-                }}>
-                  Email Address
-                </label>
-                <input
-                  id="profile-email"
-                  type="email"
-                  value={user.email}
-                  className="input"
-                  readOnly
-                />
-              </div>
-              <div>
-                <label htmlFor="profile-since" style={{ 
-                  display: 'block',
-                  fontSize: 'var(--font-size-sm)',
-                  fontWeight: '600',
-                  color: 'var(--neutral-700)',
-                  marginBottom: 'var(--space-2)',
-                }}>
-                  Member Since
-                </label>
-                <input
-                  id="profile-since"
-                  type="text"
-                  value={format(user.joinedDate, 'MMMM dd, yyyy')}
-                  className="input"
-                  readOnly
-                />
-              </div>
-              <div>
-                <p style={{ 
-                  display: 'block',
-                  fontSize: 'var(--font-size-sm)',
-                  fontWeight: '600',
-                  color: 'var(--neutral-700)',
-                  marginBottom: 'var(--space-2)',
-                }}>
-                  Avatar
-                </p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-                  {['👤', '😊', '🌟', '🦋', '🌸', '🎯'].map((emoji) => (
-                    <button
-                      key={emoji}
-                      aria-label={`Use ${emoji} as avatar`}
-                      aria-pressed={user.avatar === emoji}
-                      onClick={() => saveProfile({ avatar: emoji })}
-                      style={{
-                        width: '48px',
-                        height: '48px',
-                        borderRadius: '50%',
-                        border: user.avatar === emoji ? '2px solid var(--primary-500)' : '1px solid var(--neutral-300)',
-                        background: user.avatar === emoji ? 'var(--primary-50)' : 'white',
-                        fontSize: '20px',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-6)' }}>Quick Stats</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--neutral-600)' }}>Mood Entries</span>
-                <span style={{ fontWeight: '600', fontSize: 'var(--font-size-lg)' }}>{totalMoodEntries}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--neutral-600)' }}>Active Habits</span>
-                <span style={{ fontWeight: '600', fontSize: 'var(--font-size-lg)' }}>{totalHabits}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--neutral-600)' }}>Best Streak</span>
-                <span style={{ fontWeight: '600', fontSize: 'var(--font-size-lg)' }}>{longestStreak} days</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span style={{ color: 'var(--neutral-600)' }}>Avg Mood Score</span>
-                <span style={{ fontWeight: '600', fontSize: 'var(--font-size-lg)' }}>{avgMoodScore}/10</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'stats' && (
-        <div className="grid grid-cols-3 gap-6">
-          <div className="card" style={{ textAlign: 'center', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
-            <Heart size={32} color="var(--primary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
-              {avgMoodScore}
-            </p>
-            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-              Average Mood Score
-            </p>
-          </div>
-
-          <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
-            <Calendar size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
-              {totalMoodEntries}
-            </p>
-            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-              Total Check-ins
-            </p>
-          </div>
-
-          <div className="card" style={{ textAlign: 'center', background: 'var(--warning-50)', border: '1px solid var(--warning-200)' }}>
-            <TrendingUp size={32} color="var(--warning-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--warning-600)', margin: '0 0 var(--space-2) 0' }}>
-              {longestStreak}
-            </p>
-            <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-              Longest Streak
-            </p>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'achievements' && (
-        <div className="grid grid-cols-2 gap-6">
-          {achievements.map((achievement, index) => (
-            <div 
-              key={index}
-              className="card"
-              style={{
-                background: achievement.earned ? 'var(--success-50)' : 'var(--neutral-50)',
-                border: achievement.earned ? '1px solid var(--success-200)' : '1px solid var(--neutral-200)',
-                opacity: achievement.earned ? 1 : 0.6,
-              }}
+                autoFocus
+              />
+            ) : (
+              <h1 className="display">{user.name}</h1>
+            )}
+            <button
+              aria-label="Edit name"
+              className="btn btn-ghost icon-btn"
+              // Keeps focus in the input, so its onBlur is what saves.
+              onMouseDown={e => isEditing && e.preventDefault()}
+              onClick={() => (isEditing ? saveName() : setIsEditing(true))}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-4)' }}>
-                <div style={{
-                  width: '60px',
-                  height: '60px',
-                  borderRadius: '50%',
-                  background: achievement.earned ? 'var(--success-100)' : 'var(--neutral-200)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '24px',
-                }}>
-                  {achievement.earned ? achievement.icon : '🔒'}
-                </div>
-                <div style={{ flex: 1 }}>
-                  <h3 style={{
-                    fontSize: 'var(--font-size-lg)',
-                    fontWeight: '600',
-                    margin: '0 0 var(--space-1) 0',
-                    color: achievement.earned ? 'var(--success-700)' : 'var(--neutral-600)',
-                  }}>
-                    {achievement.title}
-                  </h3>
-                  <p style={{
-                    fontSize: 'var(--font-size-sm)',
-                    color: 'var(--neutral-600)',
-                    margin: 0,
-                  }}>
-                    {achievement.description}
-                  </p>
-                </div>
-                {achievement.earned && (
-                  <div style={{
-                    background: 'var(--success-500)',
-                    color: 'white',
-                    borderRadius: '50%',
-                    width: '24px',
-                    height: '24px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '12px',
-                  }}>
-                    ✓
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
+              <Pencil size={18} aria-hidden="true" />
+            </button>
+          </div>
+          <p>Here since {format(user.joinedDate, 'MMMM yyyy')}</p>
         </div>
+      </header>
+
+      <div className="tabs" role="group" aria-label="Parts of your profile">
+        {tabs.map(({ id, label }) => (
+          <button
+            key={id}
+            aria-pressed={activeTab === id}
+            onClick={() => setActiveTab(id)}
+            className={`btn ${activeTab === id ? 'btn-primary' : 'btn-ghost'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === 'profile' && (
+        <div className="grid grid-cols-2">
+          <section className="card" aria-labelledby="account-title">
+            <h2 id="account-title">Your account</h2>
+            <dl className="facts">
+              <div><dt>Email</dt><dd>{user.email}</dd></div>
+              <div><dt>Joined</dt><dd>{format(user.joinedDate, 'd MMMM yyyy')}</dd></div>
+            </dl>
+            <h3 id="avatar-title">Your colours</h3>
+            <div className="avatars" role="group" aria-labelledby="avatar-title">
+              {Object.keys(AVATARS).map(name => (
+                <button
+                  key={name}
+                  aria-label={`Use the ${name} colours`}
+                  aria-pressed={user.avatar === name}
+                  onClick={() => saveProfile({ avatar: name })}
+                >
+                  <Avatar avatar={name} name={user.name} size={52} />
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="card" aria-labelledby="numbers-title">
+            <h2 id="numbers-title">So far</h2>
+            <dl className="numbers">
+              {numbers.map(([label, value]) => (
+                <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      )}
+
+      {activeTab === 'milestones' && (
+        <ul className="plain grid grid-cols-2">
+          {milestones.map(({ title, description, icon: Icon, isEarned }) => (
+            <li key={title} className={`card milestone${isEarned ? ' is-earned' : ''}`}>
+              <Icon size={36} strokeWidth={1.5} aria-hidden="true" />
+              <div className="grow">
+                <h2>{title}</h2>
+                <p>{description}</p>
+              </div>
+              {isEarned ? <Check size={22} aria-label="Reached" /> : <span className="muted">Not yet</span>}
+            </li>
+          ))}
+        </ul>
       )}
 
       {activeTab === 'settings' && (
-        <div className="grid grid-cols-2 gap-8">
-          <div className="card">
-            <h2 style={{ marginBottom: 'var(--space-6)' }}>Data & Privacy</h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} onClick={exportData}>
-                <Download size={18} />
-                Export My Data
-              </button>
-              <p style={{ margin: 0, fontSize: 'var(--font-size-sm)' }}>
-                What is stored, and who can see it: <Link to="/privacy">privacy policy</Link>
-              </p>
-              <button className="btn" onClick={() => setIsDeleting(!isDeleting)} style={{ 
-                justifyContent: 'flex-start',
-                background: 'var(--error-600)',
-                color: 'white',
-              }}>
-                <Trash2 size={18} />
-                Delete Account
-              </button>
-              {isDeleting && (
-                <div>
-                  <label htmlFor="confirm-delete" style={{ fontSize: 'var(--font-size-sm)' }}>
-                    This permanently deletes your account, moods, habits and chats. It can't be undone.
-                    Type DELETE to confirm.
-                  </label>
-                  <input
-                    id="confirm-delete"
-                    className="input"
-                    autoComplete="off"
-                    value={deleteText}
-                    onChange={(e) => setDeleteText(e.target.value)}
-                    style={{ margin: 'var(--space-2) 0' }}
-                  />
-                  <button
-                    className="btn"
-                    disabled={deleteText !== 'DELETE'}
-                    onClick={confirmDelete}
-                    style={{ background: 'var(--error-700)', color: 'white', opacity: deleteText === 'DELETE' ? 1 : 0.5 }}
-                  >
-                    Delete everything
-                  </button>
-                </div>
-              )}
-            </div>
+        <section className="card" aria-labelledby="data-title">
+          <h2 id="data-title">Your data</h2>
+          <p>
+            What is stored, and who can see it: <Link to="/privacy">privacy policy</Link>
+          </p>
+          <div className="actions">
+            <button className="btn btn-secondary" onClick={exportData}>
+              <Download size={18} aria-hidden="true" />
+              Export My Data
+            </button>
+            <button className="btn btn-crisis" aria-expanded={isDeleting} onClick={() => setIsDeleting(!isDeleting)}>
+              <Trash2 size={18} aria-hidden="true" />
+              Delete Account
+            </button>
           </div>
-        </div>
+          {isDeleting && (
+            <div className="form" style={{ marginTop: 'var(--space-6)', maxWidth: '520px' }}>
+              <label htmlFor="confirm-delete">
+                This permanently deletes your account, moods, habits and chats. It can't be undone. Type DELETE to
+                confirm.
+              </label>
+              <input
+                id="confirm-delete"
+                className="input"
+                autoComplete="off"
+                value={deleteText}
+                onChange={e => setDeleteText(e.target.value)}
+              />
+              <div className="actions">
+                <button className="btn btn-crisis" disabled={deleteText !== 'DELETE'} onClick={confirmDelete}>
+                  Delete everything
+                </button>
+              </div>
+            </div>
+          )}
+        </section>
       )}
     </div>
   );

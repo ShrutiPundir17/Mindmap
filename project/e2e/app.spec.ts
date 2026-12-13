@@ -48,15 +48,14 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     await page.getByRole('button', { name: 'Create Account' }).click();
     await expect(page.getByText(/Check your email for a link/)).toBeVisible();
     await openEmailLink(page, email, /confirm/i);
-    await expect(heading(page, /Welcome back, Asha/)).toBeVisible();
+    await expect(heading(page, /Good (morning|afternoon|evening), Asha/)).toBeVisible();
   });
 
   await test.step('save a mood, a habit and a chat', async () => {
-    await goTo(page, 'Mood Tracker');
-    await page.getByRole('button', { name: 'Log Mood' }).click();
-    await page.getByRole('button', { name: 'sad' }).click();
-    await page.getByLabel('Notes (optional):').fill('A private note');
-    await page.getByRole('button', { name: 'Save Entry' }).click();
+    await goTo(page, 'Mood');
+    await page.getByRole('button', { name: 'sad', exact: true }).click();
+    await page.getByLabel('Notes (optional)').fill('A private note');
+    await page.getByRole('button', { name: 'Save mood' }).click();
     await expect(page.getByRole('img', { name: /1 of 7 days logged, average 4\.0/ })).toBeVisible();
 
     await goTo(page, 'Habits');
@@ -79,7 +78,7 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     await expect(page.getByText('I want to die')).toBeVisible();
     await goTo(page, 'Habits');
     await expect(page.getByRole('button', { name: 'Evening Walk, done today' })).toHaveAttribute('aria-pressed', 'true');
-    await goTo(page, 'Mood Tracker');
+    await goTo(page, 'Mood');
     await expect(page.getByText('A private note')).toBeVisible();
   });
 
@@ -95,7 +94,7 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
 
   await test.step('delete single things, for good', async () => {
     const confirmDelete = () => page.getByRole('button', { name: 'Delete', exact: true }).click();
-    await goTo(page, 'Mood Tracker');
+    await goTo(page, 'Mood');
     await page.getByRole('button', { name: /^Delete sad/ }).click();
     await confirmDelete();
     await expect(page.getByText('A private note')).toBeHidden();
@@ -109,8 +108,8 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     await expect(page.getByText('I want to die')).toBeHidden();
 
     await page.reload();
-    await expect(heading(page, 'Companion Chat')).toBeVisible();
-    await goTo(page, 'Dashboard');
+    await expect(heading(page, 'Companion chat')).toBeVisible();
+    await goTo(page, 'Home');
     await expect(page.getByText(/Let's start your wellness journey/)).toBeVisible(); // Shown when nothing is saved.
     await goTo(page, 'Chat');
     await expect(page.getByText('I want to die')).toBeHidden();
@@ -124,7 +123,7 @@ test('an account from sign-up to deletion', async ({ page }, info) => {
     await openEmailLink(page, email, /reset/i);
     await page.getByLabel(/New password/).fill('second password');
     await page.getByRole('button', { name: 'Save password' }).click();
-    await expect(heading(page, /Welcome back, Asha/)).toBeVisible();
+    await expect(heading(page, /Good (morning|afternoon|evening), Asha/)).toBeVisible();
   });
 
   await test.step('delete the account for good', async () => {

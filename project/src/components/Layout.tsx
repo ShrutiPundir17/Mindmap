@@ -1,41 +1,46 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import CareNotice from './CareNotice';
 import ImportPrompt from './ImportPrompt';
-import { 
-  Home, 
-  MessageCircle, 
-  Heart, 
-  Target, 
-  Users, 
-  AlertTriangle, 
-  User,
-  Brain,
-  LogOut,
-  Menu,
-  X
-} from 'lucide-react';
+import Avatar from './Avatar';
+import MoodDot from './MoodDot';
+import Sky from './Sky';
+import { averageMoodScore } from '../lib/moods';
+import { Home, MessageCircle, Heart, LifeBuoy, LogOut, Menu, Target, User, Users, X } from 'lucide-react';
 
 interface LayoutProps {
   children: ReactNode;
 }
 
 const navItems = [
-  { path: '/', icon: Home, label: 'Dashboard' },
-  { path: '/chat', icon: MessageCircle, label: 'Chat' },
-  { path: '/mood', icon: Heart, label: 'Mood Tracker' },
+  { path: '/', icon: Home, label: 'Home' },
+  { path: '/mood', icon: Heart, label: 'Mood' },
   { path: '/habits', icon: Target, label: 'Habits' },
-  { path: '/support', icon: Users, label: 'Support' },
-  { path: '/emergency', icon: AlertTriangle, label: 'Emergency' },
+  { path: '/chat', icon: MessageCircle, label: 'Chat' },
+  { path: '/support', icon: Users, label: 'Support rooms' },
   { path: '/profile', icon: User, label: 'Profile' },
 ];
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const OTHER_TITLES: Record<string, string> = { '/privacy': 'Privacy policy', '/emergency': 'Crisis support' };
+
+// Tells a card where the pointer is, so that its edge can catch the light.
+const lightEdge = (e: PointerEvent) => {
+  const card = (e.target as Element).closest<HTMLElement>('.card');
+  if (!card) return;
+  const { left, top } = card.getBoundingClientRect();
+  card.style.setProperty('--x', `${e.clientX - left}px`);
+  card.style.setProperty('--y', `${e.clientY - top}px`);
+};
 
 export default function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const { state: authState, logout } = useAuth();
-  const { error, setError } = useApp();
+  const { state, error, setError } = useApp();
+  const at = navItems.findIndex(({ path }) => path === location.pathname);
+  const skyScore = averageMoodScore(state.moods.filter(({ timestamp }) => Date.now() - timestamp.getTime() < WEEK)) ?? 7;
 
   const handleLogout = () =>
     logout().catch(() => setError("You're still signed in. Check your connection and try again."));
@@ -72,8 +77,7 @@ export default function Layout({ children }: LayoutProps) {
   }, [isMenuOpen]);
 
   useEffect(() => {
-    const page = navItems.find(({ path }) => path === location.pathname);
-    const title = location.pathname === '/privacy' ? 'Privacy policy' : page?.label;
+    const title = navItems.find(({ path }) => path === location.pathname)?.label ?? OTHER_TITLES[location.pathname];
     document.title = title ? `${title} | MindMate` : 'MindMate';
   }, [location.pathname]);
 
@@ -90,7 +94,9 @@ export default function Layout({ children }: LayoutProps) {
   const behindMenu = isMenuOpen ? { inert: '' } : {};
 
   return (
-    <div className="app">
+    <div onPointerMove={lightEdge}>
+      {/* Crisis support stays still and plain. */}
+      {location.pathname !== '/emergency' && <Sky score={skyScore} />}
       <a href="#main" className="skip-link" {...behindMenu}>Skip to main content</a>
 
       <header className="topbar" {...behindMenu}>
@@ -106,182 +112,62 @@ export default function Layout({ children }: LayoutProps) {
         </button>
         <strong>MindMate</strong>
         <Link to="/emergency" className="btn btn-sm btn-crisis">
-          <AlertTriangle size={16} aria-hidden="true" />
+          <LifeBuoy size={16} aria-hidden="true" />
           Crisis support
         </Link>
       </header>
       {isMenuOpen && <div className="menu-overlay" onClick={closeMenu} />}
 
-      {/* Sidebar */}
       <nav id="menu" ref={menu} tabIndex={-1} aria-label="Main" className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
         <button className="btn btn-ghost icon-btn menu-close" aria-label="Close menu" onClick={closeMenu}>
           <X size={24} aria-hidden="true" />
         </button>
 
-        {/* Logo */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-3)',
-          marginBottom: 'var(--space-8)',
-          padding: 'var(--space-4)',
-          background: 'var(--gradient-primary)',
-          borderRadius: 'var(--radius-xl)',
-          color: 'white',
-        }}>
-          <Brain size={32} />
-          <div>
-            <p style={{ 
-              fontSize: 'var(--font-size-xl)', 
-              fontWeight: '700',
-              margin: 0,
-              lineHeight: 1,
-            }}>
-              MindMate
-            </p>
-            <p style={{ 
-              fontSize: 'var(--font-size-sm)', 
-              opacity: 0.9,
-              margin: 0,
-            }}>
-              Your Wellness Companion
-            </p>
-          </div>
-        </div>
+        <p className="brand">
+          <MoodDot score={skyScore} size={30} />
+          MindMate
+        </p>
 
-        {/* User Info */}
-        {authState.user && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 'var(--space-3)',
-            marginBottom: 'var(--space-6)',
-            padding: 'var(--space-3)',
-            background: 'var(--neutral-50)',
-            borderRadius: 'var(--radius-lg)',
-            border: '1px solid var(--neutral-200)',
-          }}>
-            <div style={{
-              width: '40px',
-              height: '40px',
-              flexShrink: 0,
-              borderRadius: '50%',
-              background: 'var(--gradient-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '18px',
-            }}>
-              {authState.user.avatar}
-            </div>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <p style={{ 
-                overflowWrap: 'anywhere',
-                fontSize: 'var(--font-size-sm)', 
-                fontWeight: '600',
-                margin: 0,
-                color: 'var(--neutral-800)',
-              }}>
-                {authState.user.name}
-              </p>
-              <p title={authState.user.email} style={{ 
-                fontSize: 'var(--font-size-xs)', 
-                color: 'var(--neutral-500)',
-                margin: 0,
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}>
-                {authState.user.email}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Navigation */}
-        <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
-            
-            return (
-              <li key={item.path} style={{ marginBottom: 'var(--space-2)' }}>
-                <Link
-                  to={item.path}
-                  className="nav-link"
-                  aria-current={isActive ? 'page' : undefined}
-                >
-                  <Icon size={20} />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
+        <ul className="nav">
+          {at >= 0 && <li className="nav-pill" aria-hidden="true" style={{ '--at': at } as CSSProperties} />}
+          {navItems.map(({ path, icon: Icon, label }, i) => (
+            <li key={path}>
+              <Link to={path} className="nav-link" aria-current={i === at ? 'page' : undefined}>
+                <Icon size={20} aria-hidden="true" />
+                {label}
+              </Link>
+            </li>
+          ))}
         </ul>
 
-        {/* Logout Button */}
-        <div style={{ marginTop: 'var(--space-8)' }}>
-          <button
-            onClick={handleLogout}
-            className="nav-link sign-out"
+        <div className="sidebar-foot">
+          <Link
+            to="/emergency"
+            className="btn btn-crisis"
+            aria-current={location.pathname === '/emergency' ? 'page' : undefined}
           >
-            <LogOut size={20} />
+            <LifeBuoy size={18} aria-hidden="true" />
+            Crisis support
+          </Link>
+          {authState.user && (
+            <div className="me">
+              <Avatar avatar={authState.user.avatar} name={authState.user.name} />
+              <div className="grow">
+                <p>{authState.user.name}</p>
+                <p title={authState.user.email}>{authState.user.email}</p>
+              </div>
+            </div>
+          )}
+          <button onClick={handleLogout} className="nav-link">
+            <LogOut size={20} aria-hidden="true" />
             Sign Out
           </button>
         </div>
-
-        {/* Emergency Button */}
-        <div style={{
-          marginTop: 'var(--space-6)',
-          padding: 'var(--space-4)',
-          background: 'var(--error-50)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--error-200)',
-        }}>
-          <p style={{ 
-            color: 'var(--error-700)',
-            fontSize: 'var(--font-size-sm)',
-            fontWeight: '600',
-            margin: '0 0 var(--space-2) 0',
-          }}>
-            Need Help?
-          </p>
-          <p style={{ 
-            fontSize: 'var(--font-size-xs)',
-            color: 'var(--error-700)',
-            margin: '0 0 var(--space-3) 0',
-          }}>
-            Crisis support is available 24/7
-          </p>
-          <Link 
-            to="/emergency" 
-            className="btn btn-sm btn-crisis"
-            style={{ width: '100%' }}
-          >
-            <AlertTriangle size={16} />
-            Get Support
-          </Link>
-        </div>
       </nav>
 
-      {/* Main Content */}
       <main id="main" ref={main} tabIndex={-1} className="main" {...behindMenu}>
         {error && (
-          <div
-            role="alert"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 'var(--space-4)',
-              padding: 'var(--space-3) var(--space-4)',
-              marginBottom: 'var(--space-6)',
-              background: 'var(--error-50)',
-              color: 'var(--error-700)',
-              border: '1px solid var(--error-200)',
-              borderRadius: 'var(--radius-lg)',
-            }}
-          >
+          <div role="alert" className="alert">
             {error}
             <button className="btn btn-sm btn-ghost" onClick={() => setError(null)}>Dismiss</button>
           </div>

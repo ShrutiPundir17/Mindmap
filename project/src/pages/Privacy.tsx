@@ -11,8 +11,8 @@ export default function Privacy() {
     <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
   );
   return (
-    <article className="card prose animate-fade-in">
-      <h1 className="page-title">Privacy policy</h1>
+    <article className="card prose">
+      <h1>Privacy policy</h1>
       <p>Last changed {format(parseISO(POLICY_DATE), 'd MMMM yyyy')}</p>
 
       <h2>In short</h2>

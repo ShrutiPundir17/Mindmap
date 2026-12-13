@@ -11,7 +11,7 @@ export default function PublicPage({ title, children }: { title: string; childre
 
   return (
     <main className="main public-page">
-      <Link to="/" className="btn btn-sm btn-secondary" style={{ marginBottom: 'var(--space-6)' }}>
+      <Link to="/" className="btn btn-sm btn-secondary">
         <ArrowLeft size={16} aria-hidden="true" />
         Back to MindMate
       </Link>

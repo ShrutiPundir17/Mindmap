@@ -1,318 +1,148 @@
-import React, { useState } from 'react';
-import { useApp } from '../contexts/AppContext';
-import { 
-  Heart, 
-  TrendingUp,
-  Calendar,
-  Plus
-} from 'lucide-react';
-import { format, isToday } from 'date-fns';
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import { format } from 'date-fns';
 import DeleteButton from '../components/DeleteButton';
 import HabitInsights from '../components/HabitInsights';
 import MoodChart from '../components/MoodChart';
-import { dailyMoods } from '../lib/insights';
+import MoodDot from '../components/MoodDot';
+import Orb from '../components/Orb';
+import { useApp } from '../contexts/AppContext';
 import { findMood, moodOptions } from '../lib/moods';
-import { useToday } from '../lib/useToday';
 import { LIMITS } from '../lib/types';
+import { useToday } from '../lib/useToday';
+
+const STRENGTHS = ['barely there', 'faint', 'light', 'mild', 'noticeable', 'clear', 'strong', 'very strong', 'intense', 'overwhelming'];
 
 export default function MoodTracker() {
   const { state, addMoodEntry, deleteMood } = useApp();
   const { moods } = state;
   const today = useToday();
   const [shownEntries, setShownEntries] = useState(5);
-  const [selectedMood, setSelectedMood] = useState('');
+  const [selected, setSelected] = useState('');
+  const [preview, setPreview] = useState(''); // The mood under the pointer.
   const [intensity, setIntensity] = useState(5);
   const [notes, setNotes] = useState('');
-  const [showForm, setShowForm] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [savedMood, setSavedMood] = useState('');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const shown = preview || selected || savedMood;
+
+  const choose = (name: string) => {
+    setSelected(name);
+    setSavedMood('');
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selectedMood || isSaving) return;
+    if (!selected || isSaving) return;
     setIsSaving(true);
-    const isSaved = await addMoodEntry(selectedMood, intensity, notes);
+    const isSaved = await addMoodEntry(selected, intensity, notes);
     setIsSaving(false);
     if (isSaved) {
-      setSelectedMood('');
+      setSavedMood(selected);
+      setSelected('');
       setIntensity(5);
       setNotes('');
-      setShowForm(false);
     }
   };
 
-  const todaysMood = moods.find(mood => isToday(mood.timestamp));
-  const week = dailyMoods(moods, today, 7).flatMap(({ score }) => score ?? []);
-  const avgMoodThisWeek = week.reduce((sum, score) => sum + score, 0) / week.length; // NaN if nothing was logged
-
   return (
-    <div className="animate-fade-in">
-      {/* Header */}
-      <div className="page-header">
-        <div>
-          <h1 style={{ 
-            fontSize: 'var(--font-size-4xl)',
-            fontWeight: '700',
-            marginBottom: 'var(--space-2)',
-            background: 'var(--gradient-primary)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}>
-            Mood Tracker
-          </h1>
-          <p style={{ 
-            fontSize: 'var(--font-size-lg)',
-            color: 'var(--neutral-600)',
-            margin: 0,
-          }}>
-            Track and understand your emotional patterns
-          </p>
+    <div className="page">
+      <form className="picker" onSubmit={handleSubmit}>
+        <div className="picker-orb">
+          <Orb score={findMood(shown)?.value ?? 7} intensity={shown ? intensity : 3} />
+          <p className="picker-name" key={shown} aria-hidden="true">{shown}</p>
         </div>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="btn btn-primary btn-lg"
-        >
-          <Plus size={20} />
-          Log Mood
-        </button>
-      </div>
+        <div className="picker-controls">
+          <h1 className="display" id="mood-label">How are you feeling?</h1>
+          <div
+            role="group"
+            aria-labelledby="mood-label"
+            className="mood-words"
+            onPointerLeave={() => setPreview('')}
+          >
+            {moodOptions.map(({ name, color }) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={selected === name}
+                style={{ '--mood': color } as CSSProperties}
+                onClick={() => choose(name)}
+                // Touch has no hover, and would leave a preview behind.
+                onPointerEnter={e => e.pointerType === 'mouse' && setPreview(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
 
-      {/* Quick Stats */}
-      <div className="grid grid-stats gap-6" style={{ marginBottom: 'var(--space-8)' }}>
-        <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
-          <Heart size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
-            {week.length > 0 ? `${avgMoodThisWeek.toFixed(1)}/10` : '–'}
-          </p>
-          <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-            Average This Week
-          </p>
-        </div>
-
-        <div className="card" style={{ textAlign: 'center', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
-          <TrendingUp size={32} color="var(--primary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
-            {moods.length}
-          </p>
-          <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-            Total Check-ins
-          </p>
-        </div>
-
-        <div className="card" style={{ textAlign: 'center', background: 'var(--secondary-50)', border: '1px solid var(--secondary-200)' }}>
-          <Calendar size={32} color="var(--secondary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--secondary-600)', margin: '0 0 var(--space-2) 0' }}>
-            {todaysMood ? '✓' : '–'}
-          </p>
-          <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-            Logged Today
-          </p>
-        </div>
-      </div>
-
-      {/* Mood Entry Form */}
-      {showForm && (
-        <div className="card" style={{ marginBottom: 'var(--space-8)', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
-          <h2 style={{ marginBottom: 'var(--space-6)' }}>How are you feeling right now?</h2>
-          
-          <form onSubmit={handleSubmit}>
-            {/* Mood Selection */}
-            <div style={{ marginBottom: 'var(--space-6)' }}>
-              <p id="mood-label" style={{ 
-                fontSize: 'var(--font-size-sm)',
-                fontWeight: '600',
-                color: 'var(--neutral-700)',
-                marginBottom: 'var(--space-3)',
-              }}>
-                Select your mood:
-              </p>
-              <div role="group" aria-labelledby="mood-label" className="grid grid-cols-5 gap-3">
-                {moodOptions.map((mood) => (
-                  <button
-                    key={mood.name}
-                    type="button"
-                    aria-pressed={selectedMood === mood.name}
-                    onClick={() => setSelectedMood(mood.name)}
-                    style={{
-                      padding: 'var(--space-4)',
-                      borderRadius: 'var(--radius-lg)',
-                      border: selectedMood === mood.name 
-                        ? `2px solid ${mood.color}` 
-                        : '2px solid var(--neutral-200)',
-                      background: selectedMood === mood.name 
-                        ? `color-mix(in srgb, ${mood.color} 12%, white)` 
-                        : 'white',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      gap: 'var(--space-2)',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                    }}
-                  >
-                    <span aria-hidden="true" style={{ fontSize: '24px' }}>{mood.emoji}</span>
-                    <span style={{ 
-                      fontSize: 'var(--font-size-xs)',
-                      fontWeight: '500',
-                      textTransform: 'capitalize',
-                      color: 'var(--neutral-700)',
-                    }}>
-                      {mood.name}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Intensity Slider */}
-            <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label htmlFor="mood-intensity" style={{ 
-                display: 'block',
-                fontSize: 'var(--font-size-sm)',
-                fontWeight: '600',
-                color: 'var(--neutral-700)',
-                marginBottom: 'var(--space-3)',
-              }}>
-                Intensity: {intensity}/10
+          {selected && (
+            <div className="picker-details">
+              <label htmlFor="mood-intensity">
+                How strong is it? <span className="muted">{STRENGTHS[intensity - 1]}</span>
               </label>
               <input
+                id="mood-intensity"
                 type="range"
                 min="1"
                 max="10"
                 value={intensity}
-                onChange={(e) => setIntensity(parseInt(e.target.value))}
-                id="mood-intensity"
-                style={{ width: '100%', accentColor: 'var(--primary-600)' }}
+                aria-valuetext={`${intensity} of 10, ${STRENGTHS[intensity - 1]}`}
+                onChange={e => setIntensity(Number(e.target.value))}
+                style={{ '--mood': findMood(selected)!.color, '--at': `${((intensity - 1) / 9) * 100}%` } as CSSProperties}
               />
-            </div>
-
-            {/* Notes */}
-            <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label htmlFor="mood-notes" style={{ 
-                display: 'block',
-                fontSize: 'var(--font-size-sm)',
-                fontWeight: '600',
-                color: 'var(--neutral-700)',
-                marginBottom: 'var(--space-3)',
-              }}>
-                Notes (optional):
-              </label>
+              <label htmlFor="mood-notes">Notes (optional)</label>
               <textarea
                 id="mood-notes"
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={e => setNotes(e.target.value)}
                 maxLength={LIMITS.moodNotes}
-                placeholder="What's contributing to this mood? Any thoughts you'd like to capture?"
+                placeholder="What's behind it?"
                 className="input"
-                style={{ minHeight: '100px', resize: 'vertical' }}
+                rows={3}
               />
+              <button type="submit" className="btn btn-primary btn-lg" disabled={isSaving}>Save mood</button>
             </div>
-
-            <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-              <button 
-                type="submit" 
-                className="btn btn-primary"
-                disabled={!selectedMood || isSaving}
-                style={{ opacity: !selectedMood || isSaving ? 0.5 : 1 }}
-              >
-                Save Entry
-              </button>
-              <button 
-                type="button" 
-                onClick={() => setShowForm(false)}
-                className="btn btn-secondary"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
+          )}
+          <p role="status" className={savedMood ? 'saved' : 'sr-only'}>
+            {savedMood && `Saved. You felt ${savedMood}.`}
+          </p>
         </div>
-      )}
+      </form>
 
-      <div style={{ marginBottom: 'var(--space-8)' }}>
-        <MoodChart moods={moods} today={today} />
-      </div>
+      <MoodChart moods={moods} today={today} />
 
-      <div className="grid grid-cols-2 gap-8">
-        <HabitInsights habits={state.habits} moods={moods} today={today} />
-
-        {/* Recent Entries */}
-        <div className="card">
-          <h2 style={{ marginBottom: 'var(--space-6)' }}>Recent Entries</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '320px', overflowY: 'auto' }} tabIndex={0} role="group" aria-label="Recent entries">
-            {moods.slice(0, shownEntries).map((mood) => {
-              const moodData = findMood(mood.mood);
-              return (
-                <div 
-                  key={mood.id}
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    gap: 'var(--space-3)',
-                    padding: 'var(--space-3)',
-                    background: 'var(--neutral-50)',
-                    borderRadius: 'var(--radius-lg)',
-                    border: '1px solid var(--neutral-200)',
-                  }}
-                >
-                  <div style={{
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    background: moodData?.color || 'var(--neutral-400)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: '18px',
-                  }}>
-                    {moodData?.emoji || '😐'}
-                  </div>
-                  <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
-                      <span style={{ fontWeight: '600', textTransform: 'capitalize' }}>
-                        {mood.mood}
-                      </span>
-                      <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-500)' }}>
-                        {format(mood.timestamp, 'MMM dd, h:mm a')}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)' }}>
-                        Intensity: {mood.intensity}/10
-                      </span>
-                    </div>
-                    {mood.notes && (
-                      <p style={{ 
-                        fontSize: 'var(--font-size-sm)', 
-                        color: 'var(--neutral-600)',
-                        fontStyle: 'italic',
-                        margin: 'var(--space-1) 0 0 0',
-                      }}>
-                        "{mood.notes}"
-                      </p>
-                    )}
-                  </div>
-                  <DeleteButton
-                    label={`Delete ${mood.mood}, ${format(mood.timestamp, 'MMM d, h:mm a')}`}
-                    question="Delete this mood and its notes? This can't be undone."
-                    onDelete={() => deleteMood(mood.id)}
-                  />
+      <div className="split">
+        <section className="card" aria-labelledby="entries-title">
+          <h2 id="entries-title">Recent entries</h2>
+          {moods.length === 0 && <p className="muted">Moods you save will be listed here.</p>}
+          <ul className="plain entries">
+            {moods.slice(0, shownEntries).map(({ id, mood, intensity, notes, timestamp }) => (
+              <li key={id}>
+                <MoodDot score={findMood(mood)?.value ?? 6} size={36} />
+                <div className="grow">
+                  <p>
+                    <strong className="capital">{mood}</strong>{' '}
+                    <span className="muted">
+                      {format(timestamp, 'MMM d, h:mm a')}, strength {intensity} of 10
+                    </span>
+                  </p>
+                  {notes && <p className="entry-notes">{notes}</p>}
                 </div>
-              );
-            })}
-            {moods.length > shownEntries && (
-              <button className="btn btn-sm btn-secondary" onClick={() => setShownEntries(shownEntries + 20)}>
-                Show more
-              </button>
-            )}
-            {moods.length === 0 && (
-              <p style={{ textAlign: 'center', color: 'var(--neutral-500)', fontStyle: 'italic' }}>
-                No mood entries yet. Start tracking to see patterns!
-              </p>
-            )}
-          </div>
-        </div>
+                <DeleteButton
+                  label={`Delete ${mood}, ${format(timestamp, 'MMM d, h:mm a')}`}
+                  question="Delete this mood and its notes? This can't be undone."
+                  onDelete={() => deleteMood(id)}
+                />
+              </li>
+            ))}
+          </ul>
+          {moods.length > shownEntries && (
+            <button className="btn btn-sm btn-secondary" onClick={() => setShownEntries(shownEntries + 20)}>
+              Show more
+            </button>
+          )}
+        </section>
+        <HabitInsights habits={state.habits} moods={moods} today={today} />
       </div>
     </div>
   );

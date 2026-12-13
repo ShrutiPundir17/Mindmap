@@ -68,7 +68,7 @@ export default function Emergency() {
   ];
 
   return (
-    <div className="animate-fade-in">
+    <div className="crisis-page">
       <div className="crisis-banner">
         <h1>
           <AlertTriangle size={32} aria-hidden="true" />
@@ -113,10 +113,10 @@ export default function Emergency() {
       <div id="coping" hidden={!showCoping}>
         <div className="card coping">
           <h2>Immediate Coping Strategies</h2>
-          <div className="grid grid-cols-2 gap-6">
+          <div className="grid grid-cols-2">
             {copingStrategies.map(({ title, description, icon: Icon }) => (
               <div key={title} className="coping-item">
-                <Icon size={24} color="var(--success-700)" aria-hidden="true" style={{ flexShrink: 0 }} />
+                <Icon size={24} aria-hidden="true" />
                 <div>
                   <h3>{title}</h3>
                   <p>{description}</p>
@@ -127,7 +127,7 @@ export default function Emergency() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-8" style={{ alignItems: 'start' }}>
+      <div className="grid grid-cols-2" style={{ alignItems: 'start' }}>
         <section className="card" aria-labelledby="helplines-title">
           <div className="page-header" style={{ marginBottom: 'var(--space-6)' }}>
             <h2 id="helplines-title" style={{ margin: 0 }}>Helplines</h2>
@@ -170,7 +170,7 @@ export default function Emergency() {
           <section className="card" aria-labelledby="signs-title">
             <h2 id="signs-title">Crisis Warning Signs</h2>
             <p>If you or someone you know is experiencing these signs, seek help immediately:</p>
-            <ul style={{ paddingLeft: 'var(--space-5)', color: 'var(--neutral-700)' }}>
+            <ul style={{ paddingLeft: 'var(--space-5)' }}>
               {warningSigns.map(sign => (
                 <li key={sign} style={{ marginBottom: 'var(--space-1)' }}>{sign}</li>
               ))}
@@ -181,7 +181,7 @@ export default function Emergency() {
             <h2 id="resources-title">Additional Resources</h2>
             {resources.map(({ name, description, url }) => (
               <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="resource">
-                <ExternalLink size={20} color="var(--primary-600)" aria-hidden="true" style={{ flexShrink: 0 }} />
+                <ExternalLink size={20} aria-hidden="true" />
                 <span>
                   <strong>{name}</strong>
                   <br />

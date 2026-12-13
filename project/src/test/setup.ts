@@ -13,6 +13,9 @@ Object.defineProperty(globalThis, 'localStorage', {
 jsdom.window.scrollTo = () => {};
 window.scrollTo = () => {};
 
+// jsdom cannot draw. Without a context, the orb and the sky stay blank.
+HTMLCanvasElement.prototype.getContext = () => null;
+
 afterEach(() => {
   cleanup();
   localStorage.clear();
