@@ -24,7 +24,7 @@ interface LayoutProps {
 
 const navItems = [
   { path: '/', icon: Home, label: 'Dashboard' },
-  { path: '/chat', icon: MessageCircle, label: 'AI Chat' },
+  { path: '/chat', icon: MessageCircle, label: 'Chat' },
   { path: '/mood', icon: Heart, label: 'Mood Tracker' },
   { path: '/habits', icon: Target, label: 'Habits' },
   { path: '/support', icon: Users, label: 'Support' },

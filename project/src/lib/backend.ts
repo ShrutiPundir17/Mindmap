@@ -199,6 +199,21 @@ export async function saveMessages(messages: ChatMessage[]) {
   ));
 }
 
+// The database's privacy rules limit each of these to the person's own rows.
+export async function deleteMood(id: string) {
+  check(await supabase.from('moods').delete().eq('id', id));
+}
+
+// The days it was done go with it.
+export async function deleteHabit(id: string) {
+  check(await supabase.from('habits').delete().eq('id', id));
+}
+
+export async function clearChat() {
+  // Every message has an id. The database refuses a delete with no condition.
+  check(await supabase.from('chat_messages').delete().not('id', 'is', null));
+}
+
 // Permanently deletes the signed-in person's account and everything they saved.
 export async function deleteAccount() {
   check(await supabase.rpc('delete_my_account'));

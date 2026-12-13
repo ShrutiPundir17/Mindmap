@@ -22,6 +22,10 @@ interface AppContextType {
   addHabit: (habit: Omit<Habit, 'id' | 'completions'>) => Promise<boolean>;
   toggleHabit: (habitId: string) => Promise<void>;
   addChatMessages: (messages: ChatMessage[]) => Promise<void>;
+  // These also resolve to false if it did not work.
+  deleteMood: (id: string) => Promise<boolean>;
+  deleteHabit: (id: string) => Promise<boolean>;
+  clearChat: () => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -120,14 +124,47 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return completionQueue.current;
   };
 
+  // The save under way, so that clearing the chat cannot overtake it.
+  const chatSave = useRef<Promise<unknown>>(Promise.resolve());
+
   const addChatMessages = async (messages: ChatMessage[]) => {
     // Always shown first: crisis support must not wait for, or depend on, the server.
     setData(current => ({ ...current, chatHistory: [...current.chatHistory, ...messages] }));
     try {
-      await backend.saveMessages(messages);
+      const save = backend.saveMessages(messages);
+      chatSave.current = Promise.allSettled([chatSave.current, save]);
+      await save;
     } catch {
       setError("Your last message wasn't saved, so it won't be here next time. Check your connection.");
     }
+  };
+
+  // Removed from the screen only once it is really gone.
+  const remove = async (onServer: () => Promise<void>, without: (current: UserData) => UserData) => {
+    try {
+      await onServer();
+    } catch {
+      return false;
+    }
+    setData(without);
+    return true;
+  };
+
+  const deleteMood = (id: string) =>
+    remove(() => backend.deleteMood(id), current => ({ ...current, moods: current.moods.filter(m => m.id !== id) }));
+
+  const deleteHabit = (id: string) =>
+    remove(
+      () => completionQueue.current.then(() => backend.deleteHabit(id)),
+      current => ({ ...current, habits: current.habits.filter(h => h.id !== id) })
+    );
+
+  const clearChat = () => {
+    const cleared = new Set(data.chatHistory.map(({ id }) => id));
+    return remove(
+      () => chatSave.current.then(() => backend.clearChat()),
+      current => ({ ...current, chatHistory: current.chatHistory.filter(({ id }) => !cleared.has(id)) })
+    );
   };
 
   return (
@@ -141,6 +178,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addHabit,
         toggleHabit,
         addChatMessages,
+        deleteMood,
+        deleteHabit,
+        clearChat,
       }}
     >
       {children}

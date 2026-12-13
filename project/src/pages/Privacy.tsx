@@ -80,16 +80,17 @@ export default function Privacy() {
 
       <h2>How long it is kept</h2>
       <p>
-        Until you delete your account. That removes your account and everything saved with it straight away. Our
+        Until you delete it. Deleting your account removes it and everything saved with it straight away. Our
         hosts' technical logs can last a little longer before they expire.
       </p>
 
       <h2>Your choices</h2>
       <ul>
         <li><strong>See and keep a copy:</strong> Profile, Settings, Export My Data.</li>
+        <li><strong>Delete one mood or habit:</strong> the bin next to it. <strong>Delete your chat:</strong> Clear chat, at the top of the chat.</li>
         <li><strong>Delete everything:</strong> Profile, Settings, Delete Account. This also withdraws your consent.</li>
         <li><strong>Change your name:</strong> on your profile.</li>
-        <li><strong>Anything else,</strong> such as a correction, deleting a single entry, or a complaint: write to {contact}. You can also complain to your country's data protection authority.</li>
+        <li><strong>Anything else,</strong> such as a correction or a complaint: write to {contact}. You can also complain to your country's data protection authority.</li>
       </ul>
 
       <h2>Age</h2>

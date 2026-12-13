@@ -7,6 +7,7 @@ import {
   Plus
 } from 'lucide-react';
 import { format, isToday } from 'date-fns';
+import DeleteButton from '../components/DeleteButton';
 import HabitInsights from '../components/HabitInsights';
 import MoodChart from '../components/MoodChart';
 import { dailyMoods } from '../lib/insights';
@@ -15,9 +16,10 @@ import { useToday } from '../lib/useToday';
 import { LIMITS } from '../lib/types';
 
 export default function MoodTracker() {
-  const { state, addMoodEntry } = useApp();
+  const { state, addMoodEntry, deleteMood } = useApp();
   const { moods } = state;
   const today = useToday();
+  const [shownEntries, setShownEntries] = useState(5);
   const [selectedMood, setSelectedMood] = useState('');
   const [intensity, setIntensity] = useState(5);
   const [notes, setNotes] = useState('');
@@ -237,14 +239,15 @@ export default function MoodTracker() {
         {/* Recent Entries */}
         <div className="card">
           <h2 style={{ marginBottom: 'var(--space-6)' }}>Recent Entries</h2>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '240px', overflowY: 'auto' }} tabIndex={0} role="group" aria-label="Recent entries">
-            {moods.slice(0, 5).map((mood) => {
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '320px', overflowY: 'auto' }} tabIndex={0} role="group" aria-label="Recent entries">
+            {moods.slice(0, shownEntries).map((mood) => {
               const moodData = findMood(mood.mood);
               return (
                 <div 
                   key={mood.id}
                   style={{
                     display: 'flex',
+                    flexWrap: 'wrap',
                     alignItems: 'center',
                     gap: 'var(--space-3)',
                     padding: 'var(--space-3)',
@@ -265,8 +268,8 @@ export default function MoodTracker() {
                   }}>
                     {moodData?.emoji || '😐'}
                   </div>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-1)' }}>
                       <span style={{ fontWeight: '600', textTransform: 'capitalize' }}>
                         {mood.mood}
                       </span>
@@ -290,9 +293,19 @@ export default function MoodTracker() {
                       </p>
                     )}
                   </div>
+                  <DeleteButton
+                    label={`Delete ${mood.mood}, ${format(mood.timestamp, 'MMM d, h:mm a')}`}
+                    question="Delete this mood and its notes? This can't be undone."
+                    onDelete={() => deleteMood(mood.id)}
+                  />
                 </div>
               );
             })}
+            {moods.length > shownEntries && (
+              <button className="btn btn-sm btn-secondary" onClick={() => setShownEntries(shownEntries + 20)}>
+                Show more
+              </button>
+            )}
             {moods.length === 0 && (
               <p style={{ textAlign: 'center', color: 'var(--neutral-500)', fontStyle: 'italic' }}>
                 No mood entries yet. Start tracking to see patterns!

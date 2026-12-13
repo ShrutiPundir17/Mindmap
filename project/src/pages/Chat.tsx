@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useApp } from '../contexts/AppContext';
 import CareNotice from '../components/CareNotice';
+import DeleteButton from '../components/DeleteButton';
 import CrisisHotlines from '../components/CrisisHotlines';
 import { generateReply } from '../lib/chatReply';
 import { LIMITS, type ChatMessage as Message } from '../lib/types';
@@ -8,10 +9,10 @@ import { isToday } from 'date-fns';
 import { Send, Bot, User, Lightbulb, Heart, Smile } from 'lucide-react';
 
 const greeting =
-  "Hello! I'm your AI companion. I'm here to listen and support you. How are you feeling today?";
+  "Hello! I'm your MindMate companion. I'm automated, and my replies are prepared in advance. How are you feeling today?";
 
 export default function Chat() {
-  const { state, addChatMessages } = useApp();
+  const { state, addChatMessages, clearChat } = useApp();
   const [openedAt] = useState(() => new Date());
   const [pendingMessage, setPendingMessage] = useState<Message | null>(null);
   const isTyping = pendingMessage !== null;
@@ -103,17 +104,28 @@ export default function Chat() {
         borderRadius: 'var(--radius-xl) var(--radius-xl) 0 0',
         boxShadow: 'var(--shadow-sm)',
       }}>
-        <h1 style={{ 
-          display: 'flex',
-          alignItems: 'center',
-          gap: 'var(--space-3)',
-          margin: 0,
-          fontSize: 'var(--font-size-2xl)',
-          color: 'var(--primary-600)',
-        }}>
-          <Bot size={32} aria-hidden="true" />
-          AI Companion Chat
-        </h1>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <h1 style={{ 
+            display: 'flex',
+            alignItems: 'center',
+            gap: 'var(--space-3)',
+            margin: 0,
+            fontSize: 'var(--font-size-2xl)',
+            color: 'var(--primary-600)',
+          }}>
+            <Bot size={32} aria-hidden="true" />
+            Companion Chat
+          </h1>
+          {state.chatHistory.length > 0 && !isTyping && (
+            <DeleteButton
+              label="Clear chat"
+              question="Delete every message in this chat? This can't be undone."
+              onDelete={clearChat}
+            >
+              <span className="wide-only">Clear chat</span>
+            </DeleteButton>
+          )}
+        </div>
         <p style={{ 
           margin: 'var(--space-2) 0 0 0',
           color: 'var(--neutral-600)',
