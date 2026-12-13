@@ -8,7 +8,20 @@ export default defineConfig({
     exclude: ['lucide-react'],
   },
   test: {
-    environment: 'jsdom',
-    setupFiles: './src/test/setup.ts',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['src/**/*.test.{ts,tsx}'],
+          environment: 'jsdom',
+          setupFiles: './src/test/setup.ts',
+        },
+      },
+      {
+        extends: true,
+        test: { name: 'database', include: ['supabase/tests/**/*.test.ts'], environment: 'node' },
+      },
+    ],
   },
 });

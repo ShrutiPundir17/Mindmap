@@ -1,23 +1,8 @@
-import React, { createContext, useContext, useReducer, ReactNode, useEffect, useMemo } from 'react';
-import { useAuth } from './AuthContext';
-import { bestStreak, currentStreak, readCompletions, toggleDay } from '../lib/habits';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import * as backend from '../lib/backend';
+import { bestStreak, currentStreak } from '../lib/habits';
 import { useToday } from '../lib/useToday';
-
-interface MoodEntry {
-  id: string;
-  mood: string;
-  intensity: number;
-  notes: string;
-  timestamp: Date;
-}
-
-interface Habit {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  completions: string[]; // days done, as 'yyyy-MM-dd'
-}
+import type { ChatMessage, Habit, MoodEntry, UserData } from '../lib/types';
 
 // A habit plus what its completions mean today. Never saved.
 interface HabitStatus extends Habit {
@@ -26,203 +11,136 @@ interface HabitStatus extends Habit {
   bestStreak: number;
 }
 
-export interface ChatMessage {
-  id: string;
-  type: 'user' | 'ai';
-  content: string;
-  timestamp: Date;
-  isCrisis?: boolean;
-}
-
-interface ChatExchange {
-  userMessage: ChatMessage;
-  aiResponse: ChatMessage;
-}
-
-interface AppState {
-  moods: MoodEntry[];
-  habits: Habit[];
-  chatHistory: ChatExchange[];
-  isLoading: boolean;
-}
-
-type AppAction =
-  | { type: 'LOAD_USER_DATA'; payload: Partial<AppState> }
-  | { type: 'ADD_MOOD'; payload: MoodEntry }
-  | { type: 'ADD_HABIT'; payload: Habit }
-  | { type: 'TOGGLE_HABIT'; payload: { habitId: string; day: string } }
-  | { type: 'ADD_CHAT_MESSAGE'; payload: ChatExchange }
-  | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'RESET_DATA' };
-
-// Dates become ISO strings once saved to localStorage.
-type SavedMood = Omit<MoodEntry, 'timestamp'> & { timestamp: string };
-type SavedHabit = Omit<Habit, 'completions'> & Parameters<typeof readCompletions>[0];
-type SavedMessage = Omit<ChatMessage, 'timestamp'> & { timestamp: string };
-type SavedExchange = { userMessage: SavedMessage; aiResponse: SavedMessage };
-
-const readMessage = (message: SavedMessage): ChatMessage => ({
-  ...message,
-  timestamp: new Date(message.timestamp),
-});
-
 interface AppContextType {
-  state: Omit<AppState, 'habits'> & { habits: HabitStatus[] };
-  dispatch: React.Dispatch<AppAction>;
-  addMoodEntry: (mood: string, intensity: number, notes: string) => void;
-  addHabit: (habit: Omit<Habit, 'id' | 'completions'>) => void;
-  toggleHabit: (habitId: string) => void;
-  addChatMessage: (message: ChatExchange) => void;
+  state: Omit<UserData, 'habits'> & { habits: HabitStatus[]; status: 'loading' | 'ready' | 'failed' };
+  // The last change that could not be saved, as a message to show.
+  error: string | null;
+  setError: (message: string | null) => void;
+  reload: () => Promise<void>;
+  // These resolve to false if saving failed, so forms can keep what was typed.
+  addMoodEntry: (mood: string, intensity: number, notes: string) => Promise<boolean>;
+  addHabit: (habit: Omit<Habit, 'id' | 'completions'>) => Promise<boolean>;
+  toggleHabit: (habitId: string) => Promise<void>;
+  addChatMessages: (messages: ChatMessage[]) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
-const initialState: AppState = {
-  moods: [],
-  habits: [],
-  chatHistory: [],
-  isLoading: false,
+const withDay = (habit: Habit, day: string, done: boolean): Habit => {
+  const others = habit.completions.filter(d => d !== day);
+  return { ...habit, completions: done ? [...others, day].sort() : others };
 };
 
-function appReducer(state: AppState, action: AppAction): AppState {
-  switch (action.type) {
-    case 'LOAD_USER_DATA':
-      return {
-        ...state,
-        ...action.payload,
-      };
-    case 'ADD_MOOD':
-      return {
-        ...state,
-        moods: [action.payload, ...state.moods],
-      };
-    case 'ADD_HABIT':
-      return {
-        ...state,
-        habits: [...state.habits, action.payload],
-      };
-    case 'TOGGLE_HABIT':
-      return {
-        ...state,
-        habits: state.habits.map(habit =>
-          habit.id === action.payload.habitId
-            ? { ...habit, completions: toggleDay(habit.completions, action.payload.day) }
-            : habit
-        ),
-      };
-    case 'ADD_CHAT_MESSAGE':
-      return {
-        ...state,
-        chatHistory: [...state.chatHistory, action.payload],
-      };
-    case 'SET_LOADING':
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
-    case 'RESET_DATA':
-      return initialState;
-    default:
-      return state;
-  }
-}
-
+// Holds one person's data. App gives it a key, so a different person starts fresh.
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(appReducer, initialState);
-  const { state: authState } = useAuth();
+  const [data, setData] = useState<UserData>({ moods: [], habits: [], chatHistory: [] });
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [error, setError] = useState<string | null>(null);
   const today = useToday();
 
   const habits = useMemo(
     () =>
-      state.habits.map(habit => ({
+      data.habits.map(habit => ({
         ...habit,
         completed: habit.completions.includes(today),
         streak: currentStreak(habit.completions, today),
         bestStreak: bestStreak(habit.completions),
       })),
-    [state.habits, today]
+    [data.habits, today]
   );
 
-  // Load user-specific data when user logs in
-  useEffect(() => {
-    if (authState.user) {
-      const savedData = localStorage.getItem(`mindmate_data_${authState.user.id}`);
-      if (savedData) {
-        try {
-          const userData = JSON.parse(savedData);
-          // Convert date strings back to Date objects
-          const processedData = {
-            ...userData,
-            moods: userData.moods?.map((mood: SavedMood) => ({
-              ...mood,
-              timestamp: new Date(mood.timestamp),
-            })) || [],
-            habits: userData.habits?.map((habit: SavedHabit) => ({
-              id: habit.id,
-              name: habit.name,
-              description: habit.description,
-              category: habit.category,
-              completions: readCompletions(habit),
-            })) || [],
-            chatHistory: userData.chatHistory?.map((exchange: SavedExchange) => ({
-              userMessage: readMessage(exchange.userMessage),
-              aiResponse: readMessage(exchange.aiResponse),
-            })) || [],
-          };
-          dispatch({ type: 'LOAD_USER_DATA', payload: processedData });
-        } catch (error) {
-          console.error('Error loading user data:', error);
-        }
-      }
-    } else {
-      dispatch({ type: 'RESET_DATA' });
+  const reload = useCallback(async () => {
+    try {
+      const saved = await backend.fetchData();
+      const savedIds = new Set(saved.chatHistory.map(message => message.id));
+      // Chat works before loading finishes, so keep anything sent in the meantime.
+      setData(current => ({
+        ...saved,
+        chatHistory: [...saved.chatHistory, ...current.chatHistory.filter(message => !savedIds.has(message.id))],
+      }));
+      setStatus('ready');
+    } catch {
+      setStatus(current => (current === 'ready' ? current : 'failed'));
     }
-  }, [authState.user]);
+  }, []);
 
-  // Save user data whenever state changes
   useEffect(() => {
-    if (authState.user && (state.moods.length > 0 || state.habits.length > 0 || state.chatHistory.length > 0)) {
-      localStorage.setItem(`mindmate_data_${authState.user.id}`, JSON.stringify(state));
-    }
-  }, [state, authState.user]);
+    void reload();
+  }, [reload]);
 
-  const addMoodEntry = (mood: string, intensity: number, notes: string) => {
-    const entry: MoodEntry = {
-      id: Date.now().toString(),
-      mood,
-      intensity,
-      notes,
-      timestamp: new Date(),
-    };
-    dispatch({ type: 'ADD_MOOD', payload: entry });
+  const addMoodEntry = async (mood: string, intensity: number, notes: string) => {
+    const entry: MoodEntry = { id: crypto.randomUUID(), mood, intensity, notes, timestamp: new Date() };
+    try {
+      await backend.saveMoods([entry]);
+    } catch {
+      setError("Your mood wasn't saved. Check your connection and try again.");
+      return false;
+    }
+    setError(null);
+    setData(current => ({ ...current, moods: [entry, ...current.moods] }));
+    return true;
   };
 
-  const addHabit = (habitData: Omit<Habit, 'id' | 'completions'>) => {
-    const habit: Habit = {
-      ...habitData,
-      id: Date.now().toString(),
-      completions: [],
-    };
-    dispatch({ type: 'ADD_HABIT', payload: habit });
+  const addHabit = async (details: Omit<Habit, 'id' | 'completions'>) => {
+    const habit: Habit = { ...details, id: crypto.randomUUID(), completions: [] };
+    try {
+      await backend.saveHabits([habit]);
+    } catch {
+      setError("Your habit wasn't saved. Check your connection and try again.");
+      return false;
+    }
+    setError(null);
+    setData(current => ({ ...current, habits: [...current.habits, habit] }));
+    return true;
   };
+
+  const setHabitDay = (habitId: string, day: string, done: boolean) =>
+    setData(current => ({
+      ...current,
+      habits: current.habits.map(habit => (habit.id === habitId ? withDay(habit, day, done) : habit)),
+    }));
+
+  // One at a time, so quick taps reach the server in the order they were made.
+  const completionQueue = useRef<Promise<void>>(Promise.resolve());
 
   const toggleHabit = (habitId: string) => {
-    dispatch({ type: 'TOGGLE_HABIT', payload: { habitId, day: today } });
+    const habit = habits.find(h => h.id === habitId);
+    if (!habit) return Promise.resolve();
+    const done = !habit.completed;
+
+    setHabitDay(habitId, today, done); // Shown straight away, undone if saving fails.
+    completionQueue.current = completionQueue.current.then(async () => {
+      try {
+        await backend.saveCompletion(habitId, today, done);
+      } catch {
+        setHabitDay(habitId, today, !done);
+        setError("That change wasn't saved. Check your connection and try again.");
+      }
+    });
+    return completionQueue.current;
   };
 
-  const addChatMessage = (message: ChatExchange) => {
-    dispatch({ type: 'ADD_CHAT_MESSAGE', payload: message });
+  const addChatMessages = async (messages: ChatMessage[]) => {
+    // Always shown first: crisis support must not wait for, or depend on, the server.
+    setData(current => ({ ...current, chatHistory: [...current.chatHistory, ...messages] }));
+    try {
+      await backend.saveMessages(messages);
+    } catch {
+      setError("Your last message wasn't saved, so it won't be here next time. Check your connection.");
+    }
   };
 
   return (
     <AppContext.Provider
       value={{
-        state: { ...state, habits },
-        dispatch,
+        state: { ...data, habits, status },
+        error,
+        setError,
+        reload,
         addMoodEntry,
         addHabit,
         toggleHabit,
-        addChatMessage,
+        addChatMessages,
       }}
     >
       {children}

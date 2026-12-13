@@ -15,15 +15,58 @@ import {
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { averageMoodScore } from '../lib/moods';
+import { LIMITS } from '../lib/types';
 
 export default function Profile() {
-  const { state } = useApp();
-  const { state: authState } = useAuth();
+  const { state, setError } = useApp();
+  const { state: authState, updateProfile, deleteAccount } = useAuth();
   const { moods, habits } = state;
   const user = authState.user!;
   const [activeTab, setActiveTab] = useState('profile');
   const [isEditing, setIsEditing] = useState(false);
   const [editedName, setEditedName] = useState(user.name);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+
+  const saveProfile = async (changes: { name?: string; avatar?: string }) => {
+    try {
+      await updateProfile(changes);
+      setError(null);
+    } catch {
+      setError("Your profile wasn't updated. Check your connection and try again.");
+    }
+  };
+
+  const saveName = () => {
+    setIsEditing(false);
+    const name = editedName.trim();
+    if (name && name !== user.name) void saveProfile({ name });
+    else setEditedName(user.name);
+  };
+
+  const exportData = () => {
+    const contents = {
+      exportedAt: new Date(),
+      profile: { name: user.name, email: user.email, avatar: user.avatar, joinedDate: user.joinedDate },
+      moods,
+      habits: habits.map(({ name, description, category, completions }) => ({ name, description, category, completions })),
+      chatHistory: state.chatHistory,
+    };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(contents, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `mindmate-${format(new Date(), 'yyyy-MM-dd')}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const confirmDelete = async () => {
+    try {
+      await deleteAccount();
+    } catch {
+      setError("Your account wasn't deleted. Check your connection and try again.");
+    }
+  };
 
   const totalMoodEntries = moods.length;
   const totalHabits = habits.length;
@@ -135,11 +178,11 @@ export default function Profile() {
                     fontSize: 'var(--font-size-2xl)',
                     fontWeight: '700',
                   }}
-                  onBlur={() => setIsEditing(false)}
-                  onKeyPress={(e) => {
-                    if (e.key === 'Enter') {
-                      setIsEditing(false);
-                    }
+                  aria-label="Your name"
+                  maxLength={LIMITS.name}
+                  onBlur={saveName}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
                   }}
                   autoFocus
                 />
@@ -149,7 +192,10 @@ export default function Profile() {
                 </h2>
               )}
               <button
-                onClick={() => setIsEditing(!isEditing)}
+                aria-label="Edit name"
+                // Keeps focus in the input, so its onBlur is what saves.
+                onMouseDown={(e) => isEditing && e.preventDefault()}
+                onClick={() => (isEditing ? saveName() : setIsEditing(true))}
                 style={{
                   background: 'rgba(255, 255, 255, 0.2)',
                   border: '1px solid rgba(255, 255, 255, 0.3)',
@@ -283,6 +329,9 @@ export default function Profile() {
                   {['👤', '😊', '🌟', '🦋', '🌸', '🎯'].map((emoji) => (
                     <button
                       key={emoji}
+                      aria-label={`Use ${emoji} as avatar`}
+                      aria-pressed={user.avatar === emoji}
+                      onClick={() => saveProfile({ avatar: emoji })}
                       style={{
                         width: '48px',
                         height: '48px',
@@ -469,7 +518,7 @@ export default function Profile() {
           <div className="card">
             <h3 style={{ marginBottom: 'var(--space-6)' }}>Data & Privacy</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }}>
+              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} onClick={exportData}>
                 <Download size={18} />
                 Export My Data
               </button>
@@ -477,7 +526,7 @@ export default function Profile() {
                 <Shield size={18} />
                 Privacy Settings
               </button>
-              <button className="btn" style={{ 
+              <button className="btn" onClick={() => setIsDeleting(!isDeleting)} style={{ 
                 justifyContent: 'flex-start',
                 background: 'var(--error-500)',
                 color: 'white',
@@ -485,6 +534,30 @@ export default function Profile() {
                 <Trash2 size={18} />
                 Delete Account
               </button>
+              {isDeleting && (
+                <div>
+                  <label htmlFor="confirm-delete" style={{ fontSize: 'var(--font-size-sm)' }}>
+                    This permanently deletes your account, moods, habits and chats. It can't be undone.
+                    Type DELETE to confirm.
+                  </label>
+                  <input
+                    id="confirm-delete"
+                    className="input"
+                    autoComplete="off"
+                    value={deleteText}
+                    onChange={(e) => setDeleteText(e.target.value)}
+                    style={{ margin: 'var(--space-2) 0' }}
+                  />
+                  <button
+                    className="btn"
+                    disabled={deleteText !== 'DELETE'}
+                    onClick={confirmDelete}
+                    style={{ background: 'var(--error-700)', color: 'white', opacity: deleteText === 'DELETE' ? 1 : 0.5 }}
+                  >
+                    Delete everything
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>
