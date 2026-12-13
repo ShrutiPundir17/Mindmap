@@ -53,6 +53,109 @@ describe('pages', () => {
   });
 });
 
+describe('helplines', () => {
+  const link = (name: string | RegExp) => screen.getByRole('link', { name });
+
+  it('follow the country someone chooses, and remember it', async () => {
+    signedIn();
+    localStorage.setItem('mindmate_country', 'US');
+    const app = renderApp('/emergency');
+    await pageTitle('Crisis Support');
+    expect(link('911').getAttribute('href')).toBe('tel:911');
+
+    fireEvent.change(screen.getByLabelText('Helplines for'), { target: { value: 'IN' } });
+    expect(link('Call 14416 (Tele MANAS)').getAttribute('href')).toBe('tel:14416');
+    expect(link('112').getAttribute('href')).toBe('tel:112');
+    expect(screen.queryByText(/988/)).toBeNull();
+
+    app.unmount();
+    renderApp('/emergency');
+    await pageTitle('Crisis Support');
+    expect(link('Call 14416 (Tele MANAS)')).toBeTruthy();
+  });
+
+  it('never show another country’s number when the country is not known', async () => {
+    signedIn();
+    localStorage.setItem('mindmate_country', 'other');
+    renderApp('/emergency');
+    await pageTitle('Crisis Support');
+    expect(link('Find a free helpline in your country').getAttribute('href')).toBe('https://findahelpline.com');
+    expect(document.querySelector('a[href^="tel:"]')).toBeNull();
+    expect(screen.getByText(/Call your local emergency number/)).toBeTruthy();
+  });
+});
+
+describe('getting around', () => {
+  const menu = () => document.getElementById('menu')!;
+
+  it('opens the phone menu, and closes it with Escape or by going to a page', async () => {
+    signedIn();
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    const open = button('Open menu');
+    fireEvent.click(open);
+    expect(open.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(menu());
+    expect(document.getElementById('main')!.hasAttribute('inert')).toBe(true);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(open);
+
+    fireEvent.click(open);
+    fireEvent.click(within(menu()).getByRole('link', { name: 'Habits' }));
+    await pageTitle('Habit Builder');
+    expect(open.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(document.getElementById('main'));
+    expect(document.title).toBe('Habits | MindMate');
+  });
+
+  it('says that support rooms are only a preview', async () => {
+    signedIn();
+    renderApp('/support');
+    await pageTitle('Support Rooms');
+    expect(screen.getByText(/Messages you type aren't sent to anyone/)).toBeTruthy();
+    fireEvent.click(button(/Recovery Support/));
+    type(/Nothing is sent/, 'Hello');
+    fireEvent.click(button('Add to example'));
+    expect(screen.getByText('Hello')).toBeTruthy();
+    fireEvent.click(button('Back to rooms'));
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+});
+
+describe('mood chart', () => {
+  const entry = (mood: string, daysAgo: number) => {
+    const timestamp = new Date();
+    timestamp.setDate(timestamp.getDate() - daysAgo);
+    return { id: crypto.randomUUID(), mood, intensity: 5, notes: '', timestamp };
+  };
+
+  it('shows each range, and reads days out with the arrow keys', async () => {
+    signedIn({ moods: [entry('happy', 0), entry('sad', 2), entry('terrible', 20)] });
+    renderApp('/mood');
+    await pageTitle('Mood Tracker');
+    const chart = () => screen.getByRole('img', { name: /Mood over the last/ });
+    expect(chart().getAttribute('aria-label')).toContain('2 of 7 days logged, average 6.5 out of 10');
+    // Two days that are not next to each other are not joined.
+    expect(chart().querySelector('path')!.getAttribute('d')!.match(/L/)).toBeNull();
+
+    fireEvent.keyDown(chart(), { key: 'ArrowLeft' });
+    expect(screen.getByRole('status').textContent).toMatch(/9\.0 out of 10/);
+    fireEvent.keyDown(chart(), { key: 'ArrowLeft' });
+    expect(screen.getByRole('status').textContent).toMatch(/4\.0 out of 10/);
+
+    fireEvent.click(button('30 days'));
+    expect(chart().getAttribute('aria-label')).toContain('3 of 30 days logged');
+  });
+
+  it('invites the first entry when there is nothing to draw', async () => {
+    signedIn();
+    renderApp('/mood');
+    expect(await screen.findByText(/Log your first mood to start your chart/)).toBeTruthy();
+  });
+});
+
 describe('accounts', () => {
   function fillSignUp() {
     fireEvent.click(button('Sign up'));
@@ -69,7 +172,7 @@ describe('accounts', () => {
     fillSignUp();
 
     await pageTitle('Habit Builder');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
+    fireEvent.click(button('Add Morning Meditation'));
     await screen.findByText('0/1');
     fireEvent.click(button('Sign Out'));
 
@@ -147,26 +250,28 @@ describe('profile', () => {
 describe('chat', () => {
   it('shows hotlines immediately in a crisis, and still after a refresh', async () => {
     signedIn();
+    localStorage.setItem('mindmate_country', 'US');
     const app = renderApp('/chat');
     await pageTitle('AI Companion Chat');
     sendChat('I want to die');
-    expect(hotlines().getByRole('link', { name: /call 988/ }).getAttribute('href')).toBe('tel:988');
-    expect(hotlines().getByRole('link', { name: /Outside the US/ })).toBeTruthy();
+    expect(hotlines().getByRole('link', { name: /Call 988/ }).getAttribute('href')).toBe('tel:988');
+    expect(hotlines().getByRole('link', { name: 'Find more helplines' })).toBeTruthy();
     await act(async () => {});
 
     app.unmount();
     renderApp('/chat');
     expect(await screen.findByText('I want to die')).toBeTruthy();
-    expect(hotlines().getByRole('link', { name: /call 988/ })).toBeTruthy();
+    expect(hotlines().getByRole('link', { name: /Call 988/ })).toBeTruthy();
   });
 
   it('shows hotlines even when the server cannot be reached', async () => {
     signedIn();
+    localStorage.setItem('mindmate_country', 'GB');
     server.control.isOffline = true;
     renderApp('/chat');
     await pageTitle('AI Companion Chat');
     sendChat('I want to die');
-    expect(hotlines().getByRole('link', { name: /call 988/ })).toBeTruthy();
+    expect(hotlines().getByRole('link', { name: /Call 116 123/ })).toBeTruthy();
     expect(await screen.findByText(/last message wasn't saved/)).toBeTruthy();
   });
 

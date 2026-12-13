@@ -4,7 +4,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { 
   User, 
   Settings, 
-  Shield, 
   Download,
   Trash2,
   Edit3,
@@ -105,12 +104,6 @@ export default function Profile() {
       earned: totalHabits > 0 && completedHabits === totalHabits,
       icon: '👑',
     },
-    {
-      title: 'Community Member',
-      description: 'Joined a support room',
-      earned: false, // This would be tracked in real implementation
-      icon: '🤝',
-    },
   ];
 
   const earnedAchievements = achievements.filter(a => a.earned);
@@ -148,7 +141,7 @@ export default function Profile() {
 
       {/* Profile Header Card */}
       <div className="card" style={{ marginBottom: 'var(--space-8)', background: 'var(--gradient-primary)', color: 'white' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-6)' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--space-6)' }}>
           <div style={{
             width: '100px',
             height: '100px',
@@ -229,12 +222,14 @@ export default function Profile() {
           display: 'flex', 
           gap: 'var(--space-2)',
           borderBottom: '1px solid var(--neutral-200)',
+          overflowX: 'auto',
         }}>
           {tabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
                 key={tab.id}
+                aria-pressed={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 style={{
                   display: 'flex',
@@ -262,10 +257,10 @@ export default function Profile() {
       {activeTab === 'profile' && (
         <div className="grid grid-cols-2 gap-8">
           <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-6)' }}>Personal Information</h3>
+            <h2 style={{ marginBottom: 'var(--space-6)' }}>Personal Information</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               <div>
-                <label style={{ 
+                <label htmlFor="profile-name" style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -275,6 +270,7 @@ export default function Profile() {
                   Display Name
                 </label>
                 <input
+                  id="profile-name"
                   type="text"
                   value={user.name}
                   className="input"
@@ -282,7 +278,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label style={{ 
+                <label htmlFor="profile-email" style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -292,6 +288,7 @@ export default function Profile() {
                   Email Address
                 </label>
                 <input
+                  id="profile-email"
                   type="email"
                   value={user.email}
                   className="input"
@@ -299,7 +296,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label style={{ 
+                <label htmlFor="profile-since" style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -309,6 +306,7 @@ export default function Profile() {
                   Member Since
                 </label>
                 <input
+                  id="profile-since"
                   type="text"
                   value={format(user.joinedDate, 'MMMM dd, yyyy')}
                   className="input"
@@ -316,7 +314,7 @@ export default function Profile() {
                 />
               </div>
               <div>
-                <label style={{ 
+                <p style={{ 
                   display: 'block',
                   fontSize: 'var(--font-size-sm)',
                   fontWeight: '600',
@@ -324,8 +322,8 @@ export default function Profile() {
                   marginBottom: 'var(--space-2)',
                 }}>
                   Avatar
-                </label>
-                <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+                </p>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
                   {['👤', '😊', '🌟', '🦋', '🌸', '🎯'].map((emoji) => (
                     <button
                       key={emoji}
@@ -354,7 +352,7 @@ export default function Profile() {
           </div>
 
           <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-6)' }}>Quick Stats</h3>
+            <h2 style={{ marginBottom: 'var(--space-6)' }}>Quick Stats</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ color: 'var(--neutral-600)' }}>Mood Entries</span>
@@ -381,9 +379,9 @@ export default function Profile() {
         <div className="grid grid-cols-3 gap-6">
           <div className="card" style={{ textAlign: 'center', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
             <Heart size={32} color="var(--primary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
+            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
               {avgMoodScore}
-            </h3>
+            </p>
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
               Average Mood Score
             </p>
@@ -391,9 +389,9 @@ export default function Profile() {
 
           <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
             <Calendar size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
+            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
               {totalMoodEntries}
-            </h3>
+            </p>
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
               Total Check-ins
             </p>
@@ -401,9 +399,9 @@ export default function Profile() {
 
           <div className="card" style={{ textAlign: 'center', background: 'var(--warning-50)', border: '1px solid var(--warning-200)' }}>
             <TrendingUp size={32} color="var(--warning-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-            <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--warning-600)', margin: '0 0 var(--space-2) 0' }}>
+            <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--warning-600)', margin: '0 0 var(--space-2) 0' }}>
               {longestStreak}
-            </h3>
+            </p>
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
               Longest Streak
             </p>
@@ -437,14 +435,14 @@ export default function Profile() {
                   {achievement.earned ? achievement.icon : '🔒'}
                 </div>
                 <div style={{ flex: 1 }}>
-                  <h4 style={{
+                  <h3 style={{
                     fontSize: 'var(--font-size-lg)',
                     fontWeight: '600',
                     margin: '0 0 var(--space-1) 0',
                     color: achievement.earned ? 'var(--success-700)' : 'var(--neutral-600)',
                   }}>
                     {achievement.title}
-                  </h4>
+                  </h3>
                   <p style={{
                     fontSize: 'var(--font-size-sm)',
                     color: 'var(--neutral-600)',
@@ -477,58 +475,15 @@ export default function Profile() {
       {activeTab === 'settings' && (
         <div className="grid grid-cols-2 gap-8">
           <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-6)' }}>Notifications</h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h4 style={{ fontSize: 'var(--font-size-base)', fontWeight: '600', margin: 0 }}>
-                    Daily Mood Reminders
-                  </h4>
-                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-                    Get reminded to log your mood
-                  </p>
-                </div>
-                <input type="checkbox" defaultChecked />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h4 style={{ fontSize: 'var(--font-size-base)', fontWeight: '600', margin: 0 }}>
-                    Habit Reminders
-                  </h4>
-                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-                    Get reminded about your habits
-                  </p>
-                </div>
-                <input type="checkbox" defaultChecked />
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div>
-                  <h4 style={{ fontSize: 'var(--font-size-base)', fontWeight: '600', margin: 0 }}>
-                    Support Room Updates
-                  </h4>
-                  <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
-                    Get notified about room activity
-                  </p>
-                </div>
-                <input type="checkbox" />
-              </div>
-            </div>
-          </div>
-
-          <div className="card">
-            <h3 style={{ marginBottom: 'var(--space-6)' }}>Data & Privacy</h3>
+            <h2 style={{ marginBottom: 'var(--space-6)' }}>Data & Privacy</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
               <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }} onClick={exportData}>
                 <Download size={18} />
                 Export My Data
               </button>
-              <button className="btn btn-secondary" style={{ justifyContent: 'flex-start' }}>
-                <Shield size={18} />
-                Privacy Settings
-              </button>
               <button className="btn" onClick={() => setIsDeleting(!isDeleting)} style={{ 
                 justifyContent: 'flex-start',
-                background: 'var(--error-500)',
+                background: 'var(--error-600)',
                 color: 'white',
               }}>
                 <Trash2 size={18} />

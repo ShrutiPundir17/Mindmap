@@ -4,16 +4,20 @@ import {
   Heart, 
   TrendingUp,
   Calendar,
-  Plus,
-  BarChart3
+  Plus
 } from 'lucide-react';
-import { format, subDays, isToday } from 'date-fns';
-import { averageMoodScore, findMood, moodOptions } from '../lib/moods';
+import { format, isToday } from 'date-fns';
+import HabitInsights from '../components/HabitInsights';
+import MoodChart from '../components/MoodChart';
+import { dailyMoods } from '../lib/insights';
+import { findMood, moodOptions } from '../lib/moods';
+import { useToday } from '../lib/useToday';
 import { LIMITS } from '../lib/types';
 
 export default function MoodTracker() {
   const { state, addMoodEntry } = useApp();
   const { moods } = state;
+  const today = useToday();
   const [selectedMood, setSelectedMood] = useState('');
   const [intensity, setIntensity] = useState(5);
   const [notes, setNotes] = useState('');
@@ -34,35 +38,14 @@ export default function MoodTracker() {
     }
   };
 
-  // Generate chart data for the last 7 days
-  const chartData = Array.from({ length: 7 }, (_, i) => {
-    const date = subDays(new Date(), 6 - i);
-    const dayMoods = moods.filter(mood => 
-      format(mood.timestamp, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
-    );
-    const avgMood = averageMoodScore(dayMoods) ?? 0;
-    
-    return {
-      date: format(date, 'MMM dd'),
-      mood: avgMood,
-      isToday: isToday(date),
-    };
-  });
-
   const todaysMood = moods.find(mood => isToday(mood.timestamp));
-  const avgMoodThisWeek = chartData.filter(d => d.mood > 0).length > 0
-    ? chartData.filter(d => d.mood > 0).reduce((acc, d) => acc + d.mood, 0) / chartData.filter(d => d.mood > 0).length
-    : 0;
+  const week = dailyMoods(moods, today, 7).flatMap(({ score }) => score ?? []);
+  const avgMoodThisWeek = week.reduce((sum, score) => sum + score, 0) / week.length; // NaN if nothing was logged
 
   return (
     <div className="animate-fade-in">
       {/* Header */}
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'space-between', 
-        alignItems: 'center',
-        marginBottom: 'var(--space-8)',
-      }}>
+      <div className="page-header">
         <div>
           <h1 style={{ 
             fontSize: 'var(--font-size-4xl)',
@@ -93,12 +76,12 @@ export default function MoodTracker() {
       </div>
 
       {/* Quick Stats */}
-      <div className="grid grid-cols-3 gap-6" style={{ marginBottom: 'var(--space-8)' }}>
+      <div className="grid grid-stats gap-6" style={{ marginBottom: 'var(--space-8)' }}>
         <div className="card" style={{ textAlign: 'center', background: 'var(--success-50)', border: '1px solid var(--success-200)' }}>
           <Heart size={32} color="var(--success-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
-            {avgMoodThisWeek ? `${avgMoodThisWeek.toFixed(1)}/10` : '–'}
-          </h3>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--success-600)', margin: '0 0 var(--space-2) 0' }}>
+            {week.length > 0 ? `${avgMoodThisWeek.toFixed(1)}/10` : '–'}
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Average This Week
           </p>
@@ -106,9 +89,9 @@ export default function MoodTracker() {
 
         <div className="card" style={{ textAlign: 'center', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
           <TrendingUp size={32} color="var(--primary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--primary-600)', margin: '0 0 var(--space-2) 0' }}>
             {moods.length}
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Total Check-ins
           </p>
@@ -116,9 +99,9 @@ export default function MoodTracker() {
 
         <div className="card" style={{ textAlign: 'center', background: 'var(--secondary-50)', border: '1px solid var(--secondary-200)' }}>
           <Calendar size={32} color="var(--secondary-500)" style={{ margin: '0 auto var(--space-3) auto' }} />
-          <h3 style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--secondary-600)', margin: '0 0 var(--space-2) 0' }}>
+          <p style={{ fontSize: 'var(--font-size-2xl)', fontWeight: '700', color: 'var(--secondary-600)', margin: '0 0 var(--space-2) 0' }}>
             {todaysMood ? '✓' : '–'}
-          </h3>
+          </p>
           <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--neutral-600)', margin: 0 }}>
             Logged Today
           </p>
@@ -128,25 +111,25 @@ export default function MoodTracker() {
       {/* Mood Entry Form */}
       {showForm && (
         <div className="card" style={{ marginBottom: 'var(--space-8)', background: 'var(--primary-50)', border: '1px solid var(--primary-200)' }}>
-          <h3 style={{ marginBottom: 'var(--space-6)' }}>How are you feeling right now?</h3>
+          <h2 style={{ marginBottom: 'var(--space-6)' }}>How are you feeling right now?</h2>
           
           <form onSubmit={handleSubmit}>
             {/* Mood Selection */}
             <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label style={{ 
-                display: 'block',
+              <p id="mood-label" style={{ 
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
                 color: 'var(--neutral-700)',
                 marginBottom: 'var(--space-3)',
               }}>
                 Select your mood:
-              </label>
-              <div className="grid grid-cols-5 gap-3">
+              </p>
+              <div role="group" aria-labelledby="mood-label" className="grid grid-cols-5 gap-3">
                 {moodOptions.map((mood) => (
                   <button
                     key={mood.name}
                     type="button"
+                    aria-pressed={selectedMood === mood.name}
                     onClick={() => setSelectedMood(mood.name)}
                     style={{
                       padding: 'var(--space-4)',
@@ -165,12 +148,12 @@ export default function MoodTracker() {
                       transition: 'all 0.2s ease',
                     }}
                   >
-                    <span style={{ fontSize: '24px' }}>{mood.emoji}</span>
+                    <span aria-hidden="true" style={{ fontSize: '24px' }}>{mood.emoji}</span>
                     <span style={{ 
                       fontSize: 'var(--font-size-xs)',
                       fontWeight: '500',
                       textTransform: 'capitalize',
-                      color: selectedMood === mood.name ? mood.color : 'var(--neutral-600)',
+                      color: 'var(--neutral-700)',
                     }}>
                       {mood.name}
                     </span>
@@ -181,7 +164,7 @@ export default function MoodTracker() {
 
             {/* Intensity Slider */}
             <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label style={{ 
+              <label htmlFor="mood-intensity" style={{ 
                 display: 'block',
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
@@ -196,20 +179,14 @@ export default function MoodTracker() {
                 max="10"
                 value={intensity}
                 onChange={(e) => setIntensity(parseInt(e.target.value))}
-                style={{
-                  width: '100%',
-                  height: '8px',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--neutral-200)',
-                  outline: 'none',
-                  appearance: 'none',
-                }}
+                id="mood-intensity"
+                style={{ width: '100%', accentColor: 'var(--primary-600)' }}
               />
             </div>
 
             {/* Notes */}
             <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label style={{ 
+              <label htmlFor="mood-notes" style={{ 
                 display: 'block',
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
@@ -219,6 +196,7 @@ export default function MoodTracker() {
                 Notes (optional):
               </label>
               <textarea
+                id="mood-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 maxLength={LIMITS.moodNotes}
@@ -249,53 +227,17 @@ export default function MoodTracker() {
         </div>
       )}
 
-      {/* Mood Chart */}
+      <div style={{ marginBottom: 'var(--space-8)' }}>
+        <MoodChart moods={moods} today={today} />
+      </div>
+
       <div className="grid grid-cols-2 gap-8">
-        <div className="card">
-          <h3 style={{ marginBottom: 'var(--space-6)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            <BarChart3 size={24} />
-            7-Day Mood Trend
-          </h3>
-          <div style={{ height: '200px', display: 'flex', alignItems: 'end', justifyContent: 'space-between', gap: 'var(--space-2)' }}>
-            {chartData.map((day, index) => (
-              <div key={index} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-2)' }}>
-                <div
-                  style={{
-                    width: '100%',
-                    height: `${(day.mood / 10) * 160}px`,
-                    background: day.mood > 0 
-                      ? (day.mood >= 7 ? 'var(--success-400)' : day.mood >= 4 ? 'var(--warning-400)' : 'var(--error-400)')
-                      : 'var(--neutral-200)',
-                    borderRadius: 'var(--radius-md)',
-                    minHeight: '20px',
-                    display: 'flex',
-                    alignItems: 'end',
-                    justifyContent: 'center',
-                    paddingBottom: 'var(--space-1)',
-                    color: 'white',
-                    fontSize: 'var(--font-size-xs)',
-                    fontWeight: '600',
-                    border: day.isToday ? '2px solid var(--primary-500)' : 'none',
-                  }}
-                >
-                  {day.mood > 0 && Math.round(day.mood)}
-                </div>
-                <span style={{ 
-                  fontSize: 'var(--font-size-xs)', 
-                  color: day.isToday ? 'var(--primary-600)' : 'var(--neutral-500)',
-                  fontWeight: day.isToday ? '600' : '400',
-                }}>
-                  {day.date}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
+        <HabitInsights habits={state.habits} moods={moods} today={today} />
 
         {/* Recent Entries */}
         <div className="card">
-          <h3 style={{ marginBottom: 'var(--space-6)' }}>Recent Entries</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '240px', overflowY: 'auto' }}>
+          <h2 style={{ marginBottom: 'var(--space-6)' }}>Recent Entries</h2>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxHeight: '240px', overflowY: 'auto' }} tabIndex={0} role="group" aria-label="Recent entries">
             {moods.slice(0, 5).map((mood) => {
               const moodData = findMood(mood.mood);
               return (

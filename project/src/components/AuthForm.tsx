@@ -71,7 +71,7 @@ export default function AuthForm() {
   };
 
   return (
-    <div style={{
+    <main style={{
       minHeight: '100vh',
       display: 'flex',
       alignItems: 'center',
@@ -168,7 +168,7 @@ export default function AuthForm() {
         <form onSubmit={handleSubmit}>
           {!isLogin && (
             <div style={{ marginBottom: 'var(--space-4)' }}>
-              <label style={{
+              <label htmlFor="auth-name" style={{
                 display: 'block',
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
@@ -190,7 +190,8 @@ export default function AuthForm() {
                 />
                 <input
                   type="text"
-                  name="name"
+                  id="auth-name"
+                name="name"
                   value={formData.name}
                   onChange={handleInputChange}
                   placeholder="Enter your full name"
@@ -203,7 +204,7 @@ export default function AuthForm() {
           )}
 
           <div style={{ marginBottom: 'var(--space-4)' }}>
-            <label style={{
+            <label htmlFor="auth-email" style={{
               display: 'block',
               fontSize: 'var(--font-size-sm)',
               fontWeight: '600',
@@ -225,6 +226,7 @@ export default function AuthForm() {
               />
               <input
                 type="email"
+                id="auth-email"
                 name="email"
                 value={formData.email}
                 onChange={handleInputChange}
@@ -238,7 +240,7 @@ export default function AuthForm() {
 
           {mode !== 'forgot' && (
           <div style={{ marginBottom: !isLogin ? 'var(--space-4)' : 'var(--space-6)' }}>
-            <label style={{
+            <label htmlFor="auth-password" style={{
               display: 'block',
               fontSize: 'var(--font-size-sm)',
               fontWeight: '600',
@@ -260,6 +262,7 @@ export default function AuthForm() {
               />
               <input
                 type={showPassword ? 'text' : 'password'}
+                id="auth-password"
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
@@ -273,6 +276,7 @@ export default function AuthForm() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
                 style={{
                   position: 'absolute',
                   right: 'var(--space-3)',
@@ -292,7 +296,7 @@ export default function AuthForm() {
 
           {!isLogin && (
             <div style={{ marginBottom: 'var(--space-6)' }}>
-              <label style={{
+              <label htmlFor="auth-confirmPassword" style={{
                 display: 'block',
                 fontSize: 'var(--font-size-sm)',
                 fontWeight: '600',
@@ -314,7 +318,8 @@ export default function AuthForm() {
                 />
                 <input
                   type={showPassword ? 'text' : 'password'}
-                  name="confirmPassword"
+                  id="auth-confirmPassword"
+                name="confirmPassword"
                   value={formData.confirmPassword}
                   onChange={handleInputChange}
                   placeholder="Confirm your password"
@@ -359,7 +364,7 @@ export default function AuthForm() {
               style={{
                 background: 'none',
                 border: 'none',
-                color: 'var(--primary-600)',
+                color: 'var(--primary-700)',
                 fontWeight: '600',
                 cursor: 'pointer',
                 textDecoration: 'underline',
@@ -375,6 +380,6 @@ export default function AuthForm() {
           )}
         </div>
       </div>
-    </div>
+    </main>
   );
 }
