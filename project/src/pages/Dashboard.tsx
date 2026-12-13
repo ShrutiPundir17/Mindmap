@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import { averageMoodScore, findMood } from '../lib/moods';
 import { 
   Target, 
   MessageCircle,
@@ -21,9 +22,7 @@ export default function Dashboard() {
   const completedHabits = habits.filter(h => h.completed).length;
   const totalHabits = habits.length;
   const recentMood = moods[0];
-  const avgMoodScore = moods.length > 0 
-    ? Math.round(moods.reduce((acc, mood) => acc + mood.intensity, 0) / moods.length)
-    : 0;
+  const avgMoodScore = Math.round(averageMoodScore(moods) ?? 0);
 
   const quickStats = [
     {
@@ -299,9 +298,7 @@ export default function Dashboard() {
                       fontSize: 'var(--font-size-lg)',
                     }}
                   >
-                    {recentMood.mood === 'happy' ? '😊' :
-                     recentMood.mood === 'calm' ? '😌' :
-                     recentMood.mood === 'stressed' ? '😰' : '😐'}
+                    {findMood(recentMood.mood)?.emoji ?? '😐'}
                   </div>
                   <div>
                     <p style={{ 
@@ -320,13 +317,15 @@ export default function Dashboard() {
                     </p>
                   </div>
                 </div>
-                <p style={{
-                  fontSize: 'var(--font-size-sm)',
-                  color: 'var(--neutral-600)',
-                  fontStyle: 'italic',
-                }}>
-                  "{recentMood.notes}"
-                </p>
+                {recentMood.notes && (
+                  <p style={{
+                    fontSize: 'var(--font-size-sm)',
+                    color: 'var(--neutral-600)',
+                    fontStyle: 'italic',
+                  }}>
+                    "{recentMood.notes}"
+                  </p>
+                )}
               </div>
             ) : (
               <div style={{ textAlign: 'center', padding: 'var(--space-6)', color: 'var(--neutral-500)' }}>

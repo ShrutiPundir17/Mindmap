@@ -6,6 +6,7 @@
 
 :root {
   /* Color System */
+  --primary-50: #f8fcff;
   --primary-100: #f0f9ff;
   --primary-200: #e0f2fe;
   --primary-300: #7dd3fc;
@@ -16,6 +17,7 @@
   --primary-800: #075985;
   --primary-900: #0c4a6e;
 
+  --secondary-50: #fdfaff;
   --secondary-100: #faf5ff;
   --secondary-200: #f3e8ff;
   --secondary-300: #d8b4fe;
@@ -26,6 +28,7 @@
   --secondary-800: #6b21a8;
   --secondary-900: #581c87;
 
+  --success-50: #f0fdf4;
   --success-100: #dcfce7;
   --success-200: #bbf7d0;
   --success-300: #86efac;
@@ -36,6 +39,7 @@
   --success-800: #166534;
   --success-900: #14532d;
 
+  --warning-50: #fffbeb;
   --warning-100: #fef3c7;
   --warning-200: #fde68a;
   --warning-300: #fcd34d;
@@ -46,6 +50,7 @@
   --warning-800: #92400e;
   --warning-900: #78350f;
 
+  --error-50: #fef2f2;
   --error-100: #fee2e2;
   --error-200: #fecaca;
   --error-300: #fca5a5;
@@ -265,6 +270,7 @@ p {
 .grid-cols-2 { grid-template-columns: repeat(2, 1fr); }
 .grid-cols-3 { grid-template-columns: repeat(3, 1fr); }
 .grid-cols-4 { grid-template-columns: repeat(4, 1fr); }
+.grid-cols-5 { grid-template-columns: repeat(5, 1fr); }
 
 .flex {
   display: flex;
@@ -287,6 +293,7 @@ p {
 }
 
 .gap-2 { gap: var(--space-2); }
+.gap-3 { gap: var(--space-3); }
 .gap-4 { gap: var(--space-4); }
 .gap-6 { gap: var(--space-6); }
 .gap-8 { gap: var(--space-8); }
@@ -336,6 +343,10 @@ p {
   .grid-cols-3,
   .grid-cols-4 {
     grid-template-columns: 1fr;
+  }
+
+  .grid-cols-5 {
+    grid-template-columns: repeat(2, 1fr);
   }
   
   h1 { font-size: var(--font-size-3xl); }

@@ -323,32 +323,6 @@ export default function AuthForm() {
             </button>
           </p>
         </div>
-
-        {/* Demo Account Info */}
-        <div style={{
-          marginTop: 'var(--space-6)',
-          padding: 'var(--space-4)',
-          background: 'var(--primary-50)',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--primary-200)',
-        }}>
-          <p style={{
-            fontSize: 'var(--font-size-xs)',
-            color: 'var(--primary-700)',
-            margin: '0 0 var(--space-2) 0',
-            fontWeight: '600',
-          }}>
-            Demo Account:
-          </p>
-          <p style={{
-            fontSize: 'var(--font-size-xs)',
-            color: 'var(--primary-600)',
-            margin: 0,
-          }}>
-            Email: demo@mindmate.com<br />
-            Password: demo123
-          </p>
-        </div>
       </div>
     </div>
   );
