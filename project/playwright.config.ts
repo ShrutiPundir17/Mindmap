@@ -9,7 +9,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 60_000,
   reporter: 'list',
-  use: { baseURL: 'http://localhost:4173', timezoneId: 'Asia/Kolkata', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:4173',
+    timezoneId: 'Asia/Kolkata',
+    contextOptions: { reducedMotion: 'reduce' }, // Half-faded text fails contrast checks.
+    trace: 'retain-on-failure',
+  },
   projects: [
     { name: 'desktop', use: devices['Desktop Chrome'] },
     { name: 'phone', use: devices['Pixel 7'] },
