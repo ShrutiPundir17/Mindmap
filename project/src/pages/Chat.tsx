@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
+import { useAuth } from '../contexts/AuthContext';
 import CrisisHotlines from '../components/CrisisHotlines';
-import { generateReply } from '../lib/chatReply';
 import { LIMITS, type ChatMessage as Message } from '../lib/types';
 import { isToday } from 'date-fns';
 import { Send, Bot, User, Lightbulb, Heart, Smile } from 'lucide-react';
@@ -10,10 +11,14 @@ const greeting =
   "Hello! I'm your AI companion. I'm here to listen and support you. How are you feeling today?";
 
 export default function Chat() {
-  const { state, addChatMessages } = useApp();
+  const { state, chat, setError } = useApp();
+  const { state: authState, updateProfile } = useAuth();
+  const { reply, failure, sendMessage, retryReply } = chat;
   const [openedAt] = useState(() => new Date());
-  const [pendingMessage, setPendingMessage] = useState<Message | null>(null);
-  const isTyping = pendingMessage !== null;
+  const [inputMessage, setInputMessage] = useState('');
+  const messagesRef = useRef<HTMLDivElement>(null);
+  // The three dots, until there is something to read.
+  const isTyping = reply !== null && !reply.content && !reply.isCrisis;
 
   const messages: Message[] = [
     {
@@ -23,53 +28,26 @@ export default function Chat() {
       timestamp: state.chatHistory[0]?.timestamp ?? openedAt,
     },
     ...state.chatHistory,
-    ...(pendingMessage ? [pendingMessage] : []),
+    ...(reply && !isTyping ? [{ ...reply, id: 'arriving', type: 'ai' as const, timestamp: new Date() }] : []),
   ];
-  const [inputMessage, setInputMessage] = useState('');
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   useEffect(() => {
-    scrollToBottom();
-  }, [state.chatHistory.length, pendingMessage]);
+    const box = messagesRef.current;
+    if (box) box.scrollTop = box.scrollHeight;
+  }, [state.chatHistory.length, reply, failure]);
 
   const handleSendMessage = () => {
-    if (!inputMessage.trim() || isTyping) return;
-
-    const userMessage: Message = {
-      id: crypto.randomUUID(),
-      type: 'user',
-      content: inputMessage,
-      timestamp: new Date(),
-    };
-    const reply = generateReply(inputMessage);
-
-    const sendReply = () => {
-      void addChatMessages([
-        userMessage,
-        {
-          id: crypto.randomUUID(),
-          type: 'ai',
-          content: reply.content,
-          // Always after the message it answers, so saved chats keep their order.
-          timestamp: new Date(Math.max(Date.now(), userMessage.timestamp.getTime() + 1)),
-          isCrisis: reply.isCrisis,
-        },
-      ]);
-      setPendingMessage(null);
-    };
-
+    if (!inputMessage.trim() || reply) return;
+    void sendMessage(inputMessage);
     setInputMessage('');
-    if (reply.isCrisis) {
-      // Show hotlines straight away rather than pretending to type.
-      sendReply();
-      return;
+  };
+
+  const shareMoods = async (sharesMoodsWithAI: boolean) => {
+    try {
+      await updateProfile({ sharesMoodsWithAI });
+    } catch {
+      setError("That setting wasn't changed. Check your connection and try again.");
     }
-    setPendingMessage(userMessage);
-    setTimeout(sendReply, 1500 + Math.random() * 1000);
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -86,7 +64,7 @@ export default function Chat() {
   ];
 
   return (
-    <div className="animate-fade-in" style={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="animate-fade-in" style={{ height: 'calc(100vh - 2 * var(--space-8))', minHeight: '480px', display: 'flex', flexDirection: 'column' }}>
       {/* Header */}
       <div style={{
         padding: 'var(--space-6)',
@@ -112,6 +90,28 @@ export default function Chat() {
         }}>
           Share your thoughts and feelings in a safe, judgment-free space
         </p>
+        <p style={{
+          margin: 'var(--space-2) 0 0 0',
+          fontSize: 'var(--font-size-xs)',
+          color: 'var(--neutral-600)',
+        }}>
+          Replies are written by AI, not a person, and can be wrong. To write them, your recent messages here are
+          sent to Claude, an AI service made by Anthropic.
+        </p>
+        <label style={{
+          display: 'flex',
+          gap: 'var(--space-2)',
+          marginTop: 'var(--space-2)',
+          fontSize: 'var(--font-size-xs)',
+          color: 'var(--neutral-600)',
+        }}>
+          <input
+            type="checkbox"
+            checked={authState.user!.sharesMoodsWithAI}
+            onChange={(e) => void shareMoods(e.target.checked)}
+          />
+          Also share my mood check-ins from the last 2 weeks, so replies fit better. My mood notes are never sent.
+        </label>
       </div>
 
       {/* Quick Prompts */}
@@ -139,7 +139,7 @@ export default function Chat() {
       </div>
 
       {/* Messages */}
-      <div style={{
+      <div ref={messagesRef} style={{
         flex: 1,
         overflowY: 'auto',
         padding: 'var(--space-6)',
@@ -269,7 +269,20 @@ export default function Chat() {
             </div>
           )}
           
-          <div ref={messagesEndRef} />
+          {failure && (
+            <div role="alert" style={{
+              padding: 'var(--space-4)',
+              background: 'white',
+              border: '1px solid var(--neutral-300)',
+              borderRadius: 'var(--radius-lg)',
+              color: 'var(--neutral-700)',
+            }}>
+              <p style={{ margin: '0 0 var(--space-3) 0' }}>
+                {failure} If you need to talk to someone now, <Link to="/emergency">crisis support</Link> is always here.
+              </p>
+              <button className="btn btn-sm btn-secondary" onClick={() => void retryReply()}>Try again</button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -299,17 +312,17 @@ export default function Chat() {
                   resize: 'vertical',
                   paddingTop: 'var(--space-4)',
                 }}
-                disabled={isTyping}
               />
             </div>
             <button
               onClick={handleSendMessage}
-              disabled={!inputMessage.trim() || isTyping}
+              aria-label="Send"
+              disabled={!inputMessage.trim() || reply !== null}
               className="btn btn-primary"
               style={{
                 padding: 'var(--space-4)',
                 height: '60px',
-                opacity: (!inputMessage.trim() || isTyping) ? 0.5 : 1,
+                opacity: (!inputMessage.trim() || reply) ? 0.5 : 1,
               }}
             >
               <Send size={20} />

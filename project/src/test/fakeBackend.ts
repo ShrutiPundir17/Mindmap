@@ -13,16 +13,19 @@ let accounts = new Map<string, Account>();
 let current: Account | null = null;
 let listener: ((user: SessionUser | null, isPasswordReset: boolean) => void) | null = null;
 
-export const control = { isOffline: false, mustConfirmEmail: false, resetEmails: [] as string[] };
+// Tests replace control.askAI to decide how the AI answers.
+const askAI: typeof Real.fetchReply = async () => ({ content: 'An AI reply', isCrisis: false });
+
+export const control = { isOffline: false, mustConfirmEmail: false, resetEmails: [] as string[], askAI };
 
 export function reset() {
   accounts = new Map();
   current = null;
-  Object.assign(control, { isOffline: false, mustConfirmEmail: false, resetEmails: [] });
+  Object.assign(control, { isOffline: false, mustConfirmEmail: false, resetEmails: [], askAI });
 }
 
 export function addAccount(email: string, password = 'password123', data: Partial<UserData> = {}) {
-  const user = { id: crypto.randomUUID(), email, name: 'Test User', avatar: '👤', joinedDate: new Date('2025-06-15T12:00:00Z') };
+  const user = { id: crypto.randomUUID(), email, name: 'Test User', avatar: '👤', sharesMoodsWithAI: false, joinedDate: new Date('2025-06-15T12:00:00Z') };
   const account: Account = { user, password, data: { moods: [], habits: [], chatHistory: [], ...data } };
   accounts.set(email.toLowerCase(), account);
   return account;
@@ -120,6 +123,10 @@ const fake: typeof Real = {
     await online();
     addNew(current!.data.chatHistory, messages);
   },
+  async fetchReply(...args) {
+    await online();
+    return control.askAI(...args);
+  },
   async deleteAccount() {
     await online();
     accounts.delete(current!.user.email);
@@ -130,5 +137,6 @@ const fake: typeof Real = {
 
 export const {
   emailLinkFailed, openedFromPasswordReset, onSessionChange, signUp, signIn, signOut, sendPasswordReset, updatePassword,
-  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, deleteAccount,
+  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, fetchReply,
+  deleteAccount,
 } = fake;
