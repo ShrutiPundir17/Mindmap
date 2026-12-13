@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
+import { LIMITS } from '../lib/types';
 import { 
   Target, 
   Plus, 
@@ -39,23 +40,27 @@ export default function HabitBuilder() {
   const { state, addHabit, toggleHabit } = useApp();
   const { habits } = state;
   const [showForm, setShowForm] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [newHabit, setNewHabit] = useState({
     name: '',
     description: '',
     category: 'mindfulness',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const save = async (habit: typeof newHabit) => {
+    if (isSaving) return false;
+    setIsSaving(true);
+    const isSaved = await addHabit(habit);
+    setIsSaving(false);
+    return isSaved;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (newHabit.name.trim()) {
-      addHabit(newHabit);
+    if (newHabit.name.trim() && (await save(newHabit))) {
       setNewHabit({ name: '', description: '', category: 'mindfulness' });
       setShowForm(false);
     }
-  };
-
-  const addSuggestedHabit = (habit: typeof suggestedHabits[0]) => {
-    addHabit(habit);
   };
 
   const completedToday = habits.filter(h => h.completed).length;
@@ -166,6 +171,7 @@ export default function HabitBuilder() {
                   value={newHabit.name}
                   onChange={(e) => setNewHabit({ ...newHabit, name: e.target.value })}
                   placeholder="e.g., Morning Meditation"
+                  maxLength={LIMITS.name}
                   className="input"
                   required
                 />
@@ -209,13 +215,14 @@ export default function HabitBuilder() {
                 value={newHabit.description}
                 onChange={(e) => setNewHabit({ ...newHabit, description: e.target.value })}
                 placeholder="Describe your habit and any specific goals..."
+                maxLength={LIMITS.habitDescription}
                 className="input"
                 style={{ minHeight: '80px' }}
               />
             </div>
 
             <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-6)' }}>
-              <button type="submit" className="btn btn-primary">
+              <button type="submit" className="btn btn-primary" disabled={isSaving}>
                 Add Habit
               </button>
               <button 
@@ -401,7 +408,8 @@ export default function HabitBuilder() {
                     </div>
 
                     <button
-                      onClick={() => addSuggestedHabit(habit)}
+                      onClick={() => save(habit)}
+                      disabled={isSaving}
                       className="btn btn-sm btn-secondary"
                     >
                       <Plus size={14} />

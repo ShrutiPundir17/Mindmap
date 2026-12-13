@@ -1,6 +1,8 @@
 import { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import ImportPrompt from './ImportPrompt';
 import { 
   Home, 
   MessageCircle, 
@@ -30,6 +32,10 @@ const navItems = [
 export default function Layout({ children }: LayoutProps) {
   const location = useLocation();
   const { state: authState, logout } = useAuth();
+  const { error, setError } = useApp();
+
+  const handleLogout = () =>
+    logout().catch(() => setError("You're still signed in. Check your connection and try again."));
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh' }}>
@@ -166,7 +172,7 @@ export default function Layout({ children }: LayoutProps) {
         {/* Logout Button */}
         <div style={{ marginTop: 'var(--space-8)' }}>
           <button
-            onClick={logout}
+            onClick={handleLogout}
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -243,6 +249,27 @@ export default function Layout({ children }: LayoutProps) {
         padding: 'var(--space-8)',
         minHeight: '100vh',
       }}>
+        {error && (
+          <div
+            role="alert"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 'var(--space-4)',
+              padding: 'var(--space-3) var(--space-4)',
+              marginBottom: 'var(--space-6)',
+              background: 'var(--error-50)',
+              color: 'var(--error-700)',
+              border: '1px solid var(--error-200)',
+              borderRadius: 'var(--radius-lg)',
+            }}
+          >
+            {error}
+            <button className="btn btn-sm btn-ghost" onClick={() => setError(null)}>Dismiss</button>
+          </div>
+        )}
+        <ImportPrompt />
         {children}
       </main>
     </div>

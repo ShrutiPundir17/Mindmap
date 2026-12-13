@@ -1,128 +1,80 @@
-import { createContext, useContext, useReducer, ReactNode, useEffect } from 'react';
-import { checkLogin, createAccount, parseUser, type User } from '../lib/accounts';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import * as backend from '../lib/backend';
+import type { User } from '../lib/types';
 
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
-  error: string | null;
+  isLoading: boolean; // Still finding out whether someone is signed in.
+  isResettingPassword: boolean; // Arrived from a password reset email.
 }
 
 interface AuthContextType {
   state: AuthState;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string) => Promise<void>;
-  logout: () => void;
-  clearError: () => void;
+  logout: () => Promise<void>;
+  finishPasswordReset: (password: string) => Promise<void>;
+  updateProfile: (changes: { name?: string; avatar?: string }) => Promise<void>;
+  deleteAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const initialState: AuthState = {
-  user: null,
-  isAuthenticated: false,
-  isLoading: true,
-  error: null,
-};
-
-type AuthAction =
-  | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'SET_USER'; payload: User }
-  | { type: 'SET_ERROR'; payload: string }
-  | { type: 'CLEAR_ERROR' }
-  | { type: 'LOGOUT' };
-
-function authReducer(state: AuthState, action: AuthAction): AuthState {
-  switch (action.type) {
-    case 'SET_LOADING':
-      return { ...state, isLoading: action.payload };
-    case 'SET_USER':
-      return {
-        ...state,
-        user: action.payload,
-        isAuthenticated: !!action.payload,
-        isLoading: false,
-        error: null,
-      };
-    case 'SET_ERROR':
-      return {
-        ...state,
-        error: action.payload,
-        isLoading: false,
-      };
-    case 'CLEAR_ERROR':
-      return { ...state, error: null };
-    case 'LOGOUT':
-      return {
-        ...state,
-        user: null,
-        isAuthenticated: false,
-        error: null,
-      };
-    default:
-      return state;
-  }
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(authReducer, initialState);
+  // undefined until the first answer arrives, null when signed out.
+  const [session, setSession] = useState<backend.SessionUser | null | undefined>(undefined);
+  const [profile, setProfile] = useState<User | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(backend.openedFromPasswordReset);
+
+  useEffect(
+    () =>
+      backend.onSessionChange((next, isPasswordReset) => {
+        // This also fires on token refreshes; only react when the person changes.
+        setSession(previous => (previous && previous.id === next?.id ? previous : next));
+        if (isPasswordReset) setIsResettingPassword(true);
+      }),
+    []
+  );
 
   useEffect(() => {
-    // Check for existing session
-    const savedUser = localStorage.getItem('mindmate_user');
-    if (savedUser) {
-      try {
-        dispatch({ type: 'SET_USER', payload: parseUser(savedUser) });
-      } catch {
-        localStorage.removeItem('mindmate_user');
-        dispatch({ type: 'SET_LOADING', payload: false });
-      }
-    } else {
-      dispatch({ type: 'SET_LOADING', payload: false });
-    }
-  }, []);
+    if (!session) return;
+    let isCurrent = true;
+    backend
+      .fetchProfile(session)
+      .catch(() => ({ ...session, avatar: '👤' }))
+      .then(user => {
+        if (isCurrent) setProfile(user);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [session]);
 
-  const login = async (email: string, password: string) => {
-    dispatch({ type: 'SET_LOADING', payload: true });
-    
-    try {
-      const user = await checkLogin(email, password);
-      localStorage.setItem('mindmate_user', JSON.stringify(user));
-      dispatch({ type: 'SET_USER', payload: user });
-    } catch (error) {
-      dispatch({ type: 'SET_ERROR', payload: (error as Error).message });
-    }
+  const user = session && profile?.id === session.id ? profile : null;
+
+  const finishPasswordReset = async (password: string) => {
+    await backend.updatePassword(password);
+    setIsResettingPassword(false);
   };
 
-  const register = async (email: string, password: string, name: string) => {
-    dispatch({ type: 'SET_LOADING', payload: true });
-    
-    try {
-      const user = await createAccount(email, password, name);
-      localStorage.setItem('mindmate_user', JSON.stringify(user));
-      dispatch({ type: 'SET_USER', payload: user });
-    } catch (error) {
-      dispatch({ type: 'SET_ERROR', payload: (error as Error).message });
-    }
-  };
-
-  const logout = () => {
-    localStorage.removeItem('mindmate_user');
-    dispatch({ type: 'LOGOUT' });
-  };
-
-  const clearError = () => {
-    dispatch({ type: 'CLEAR_ERROR' });
+  const updateProfile = async (changes: { name?: string; avatar?: string }) => {
+    if (!user) return;
+    await backend.updateProfile(user.id, changes);
+    setProfile({ ...user, ...changes });
   };
 
   return (
     <AuthContext.Provider
       value={{
-        state,
-        login,
-        register,
-        logout,
-        clearError,
+        state: {
+          user,
+          isAuthenticated: user !== null,
+          isLoading: session === undefined || (session !== null && user === null),
+          isResettingPassword: isResettingPassword && user !== null,
+        },
+        logout: backend.signOut,
+        finishPasswordReset,
+        updateProfile,
+        deleteAccount: backend.deleteAccount,
       }}
     >
       {children}

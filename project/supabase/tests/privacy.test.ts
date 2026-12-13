@@ -78,6 +78,25 @@ describe('privacy rules', () => {
   });
 });
 
+// The app saves with "on conflict do nothing", so a repeated save must be harmless.
+describe('saving the same thing twice', () => {
+  it.each([
+    ['moods', `insert into moods (id, mood, intensity) values ('${BEN}', 'happy', 5) on conflict (id) do nothing`],
+    ['habits', `insert into habits (id, name, category) values ('${BEN}', 'Read', 'learning') on conflict (id) do nothing`],
+    ['chat_messages', `insert into chat_messages (id, role, content) values ('${BEN}', 'user', 'hi') on conflict (id) do nothing`],
+  ])('%s', async (table, sql) => {
+    await as(BEN, sql);
+    await as(BEN, sql);
+    expect((await as(BEN, `select * from ${table}`)).rows).toHaveLength(1);
+  });
+
+  it('habit_completions', async () => {
+    const tick = `insert into habit_completions (habit_id, day) values ('${ASHA}', '2026-12-13') on conflict (habit_id, day) do nothing`;
+    await as(ASHA, tick);
+    expect((await as(ASHA, `select * from habit_completions`)).rows).toHaveLength(1);
+  });
+});
+
 describe('accounts', () => {
   it('creates a profile even when no name was given', async () => {
     expect((await as(BEN, `select name from profiles`)).rows).toEqual([{ name: 'Friend' }]);

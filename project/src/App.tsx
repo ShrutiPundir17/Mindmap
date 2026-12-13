@@ -3,6 +3,8 @@ import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { AppProvider } from './contexts/AppContext';
 import AuthForm from './components/AuthForm';
 import Layout from './components/Layout';
+import NeedsData from './components/NeedsData';
+import ResetPassword from './components/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import Chat from './pages/Chat';
 import MoodTracker from './pages/MoodTracker';
@@ -51,17 +53,21 @@ function AppContent() {
     return <AuthForm />;
   }
 
+  if (state.isResettingPassword) {
+    return <ResetPassword />;
+  }
+
   return (
-    <AppProvider>
+    <AppProvider key={state.user!.id}>
       <Layout>
         <Routes>
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<NeedsData><Dashboard /></NeedsData>} />
           <Route path="/chat" element={<Chat />} />
-          <Route path="/mood" element={<MoodTracker />} />
-          <Route path="/habits" element={<HabitBuilder />} />
+          <Route path="/mood" element={<NeedsData><MoodTracker /></NeedsData>} />
+          <Route path="/habits" element={<NeedsData><HabitBuilder /></NeedsData>} />
           <Route path="/support" element={<SupportRooms />} />
           <Route path="/emergency" element={<Emergency />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={<NeedsData><Profile /></NeedsData>} />
         </Routes>
       </Layout>
     </AppProvider>

@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { format, subDays, isToday } from 'date-fns';
 import { averageMoodScore, findMood, moodOptions } from '../lib/moods';
+import { LIMITS } from '../lib/types';
 
 export default function MoodTracker() {
   const { state, addMoodEntry } = useApp();
@@ -17,11 +18,15 @@ export default function MoodTracker() {
   const [intensity, setIntensity] = useState(5);
   const [notes, setNotes] = useState('');
   const [showForm, setShowForm] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedMood) {
-      addMoodEntry(selectedMood, intensity, notes);
+    if (!selectedMood || isSaving) return;
+    setIsSaving(true);
+    const isSaved = await addMoodEntry(selectedMood, intensity, notes);
+    setIsSaving(false);
+    if (isSaved) {
       setSelectedMood('');
       setIntensity(5);
       setNotes('');
@@ -216,6 +221,7 @@ export default function MoodTracker() {
               <textarea
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
+                maxLength={LIMITS.moodNotes}
                 placeholder="What's contributing to this mood? Any thoughts you'd like to capture?"
                 className="input"
                 style={{ minHeight: '100px', resize: 'vertical' }}
@@ -226,8 +232,8 @@ export default function MoodTracker() {
               <button 
                 type="submit" 
                 className="btn btn-primary"
-                disabled={!selectedMood}
-                style={{ opacity: !selectedMood ? 0.5 : 1 }}
+                disabled={!selectedMood || isSaving}
+                style={{ opacity: !selectedMood || isSaving ? 0.5 : 1 }}
               >
                 Save Entry
               </button>

@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useApp, type ChatMessage as Message } from '../contexts/AppContext';
+import { useApp } from '../contexts/AppContext';
 import CrisisHotlines from '../components/CrisisHotlines';
 import { generateReply } from '../lib/chatReply';
+import { LIMITS, type ChatMessage as Message } from '../lib/types';
 import { isToday } from 'date-fns';
 import { Send, Bot, User, Lightbulb, Heart, Smile } from 'lucide-react';
 
@@ -9,7 +10,7 @@ const greeting =
   "Hello! I'm your AI companion. I'm here to listen and support you. How are you feeling today?";
 
 export default function Chat() {
-  const { state, addChatMessage } = useApp();
+  const { state, addChatMessages } = useApp();
   const [openedAt] = useState(() => new Date());
   const [pendingMessage, setPendingMessage] = useState<Message | null>(null);
   const isTyping = pendingMessage !== null;
@@ -19,9 +20,9 @@ export default function Chat() {
       id: 'greeting',
       type: 'ai',
       content: greeting,
-      timestamp: state.chatHistory[0]?.userMessage.timestamp ?? openedAt,
+      timestamp: state.chatHistory[0]?.timestamp ?? openedAt,
     },
-    ...state.chatHistory.flatMap(exchange => [exchange.userMessage, exchange.aiResponse]),
+    ...state.chatHistory,
     ...(pendingMessage ? [pendingMessage] : []),
   ];
   const [inputMessage, setInputMessage] = useState('');
@@ -47,16 +48,17 @@ export default function Chat() {
     const reply = generateReply(inputMessage);
 
     const sendReply = () => {
-      addChatMessage({
+      void addChatMessages([
         userMessage,
-        aiResponse: {
+        {
           id: crypto.randomUUID(),
           type: 'ai',
           content: reply.content,
-          timestamp: new Date(),
+          // Always after the message it answers, so saved chats keep their order.
+          timestamp: new Date(Math.max(Date.now(), userMessage.timestamp.getTime() + 1)),
           isCrisis: reply.isCrisis,
         },
-      });
+      ]);
       setPendingMessage(null);
     };
 
@@ -288,6 +290,7 @@ export default function Chat() {
                 value={inputMessage}
                 onChange={(e) => setInputMessage(e.target.value)}
                 onKeyPress={handleKeyPress}
+                maxLength={LIMITS.chatMessage}
                 placeholder="Share what's on your mind..."
                 className="input"
                 style={{
