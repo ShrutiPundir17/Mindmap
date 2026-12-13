@@ -131,6 +131,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          share_moods_with_ai: boolean
         }
         ComputedFields: never
         Insert: {
@@ -138,12 +139,14 @@ export type Database = {
           created_at?: string
           id: string
           name: string
+          share_moods_with_ai?: boolean
         }
         Update: {
           avatar?: string
           created_at?: string
           id?: string
           name?: string
+          share_moods_with_ai?: boolean
         }
         Relationships: []
       }
@@ -152,6 +155,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_ai_reply: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       delete_my_account: {
         Args: Record<PropertyKey, never>
         Returns: undefined

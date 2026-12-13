@@ -13,7 +13,7 @@ interface AuthContextType {
   state: AuthState;
   logout: () => Promise<void>;
   finishPasswordReset: (password: string) => Promise<void>;
-  updateProfile: (changes: { name?: string; avatar?: string }) => Promise<void>;
+  updateProfile: (changes: backend.ProfileChanges) => Promise<void>;
   deleteAccount: () => Promise<void>;
 }
 
@@ -40,7 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let isCurrent = true;
     backend
       .fetchProfile(session)
-      .catch(() => ({ ...session, avatar: '👤' }))
+      .catch(() => ({ ...session, avatar: '👤', sharesMoodsWithAI: false }))
       .then(user => {
         if (isCurrent) setProfile(user);
       });
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsResettingPassword(false);
   };
 
-  const updateProfile = async (changes: { name?: string; avatar?: string }) => {
+  const updateProfile = async (changes: backend.ProfileChanges) => {
     if (!user) return;
     await backend.updateProfile(user.id, changes);
     setProfile({ ...user, ...changes });

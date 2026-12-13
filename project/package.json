@@ -8,9 +8,11 @@
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.functions.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:ai": "TEST_AI=1 vitest run --project functions",
+    "deploy:chat": "npx supabase@3 functions deploy chat --project-ref fqgkmhbbjhebivobierk --use-api --no-verify-jwt"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -23,6 +25,7 @@
     "recharts": "^2.8.0"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@electric-sql/pglite": "^0.6.3",
     "@eslint/js": "^9.9.1",
     "@testing-library/dom": "^10.4.2",

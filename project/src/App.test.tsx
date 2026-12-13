@@ -170,16 +170,109 @@ describe('chat', () => {
     expect(await screen.findByText(/last message wasn't saved/)).toBeTruthy();
   });
 
-  it('replies to an everyday message without hotlines', async () => {
-    signedIn();
+  it('shows a reply as it arrives, then saves it', async () => {
+    const account = signedIn();
+    let finish!: () => void;
+    server.control.askAI = async (_conversation, onProgress) => {
+      onProgress({ content: 'That sounds', isCrisis: false });
+      await new Promise<void>(resolve => (finish = resolve));
+      return { content: 'That sounds hard', isCrisis: false };
+    };
     renderApp('/chat');
     await pageTitle('AI Companion Chat');
-    vi.useFakeTimers();
     sendChat("I'm not feeling good");
-    await act(() => vi.advanceTimersByTimeAsync(3000));
-    expect(screen.getByText(/these feelings are valid/)).toBeTruthy();
+    expect(await screen.findByText('That sounds')).toBeTruthy();
+    // It keeps arriving while another page is open.
+    fireEvent.click(screen.getByRole('link', { name: 'Habits' }));
+    await act(async () => finish());
+    fireEvent.click(screen.getByRole('link', { name: 'AI Chat' }));
+    expect(screen.getByText('That sounds hard')).toBeTruthy();
     expect(screen.getAllByText("I'm not feeling good")).toHaveLength(1);
     expect(screen.queryByRole('region', { name: 'Crisis support' })).toBeNull();
+    expect(account.data.chatHistory.map(m => m.content)).toEqual(["I'm not feeling good", 'That sounds hard']);
+  });
+
+  it('sends the AI the conversation so far', async () => {
+    signedIn();
+    const askAI = vi.spyOn(server.control, 'askAI');
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    sendChat('first');
+    await screen.findByText('An AI reply');
+    sendChat('second');
+    await waitFor(() => expect(screen.getAllByText('An AI reply')).toHaveLength(2));
+    expect(askAI.mock.calls[1][0].map(m => m.content)).toEqual(['first', 'An AI reply', 'second']);
+  });
+
+  it('shows hotlines when the AI notices a crisis, and keeps them if it then fails', async () => {
+    const account = signedIn();
+    server.control.askAI = async (_conversation, onProgress) => {
+      onProgress({ content: '', isCrisis: true });
+      throw new Error('cut off');
+    };
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    sendChat('I gave my dog away and wrote everyone a letter');
+    expect(await screen.findByText(/I'm really glad you told me/)).toBeTruthy();
+    expect(hotlines().getByRole('link', { name: /call 988/ })).toBeTruthy();
+    expect(account.data.chatHistory.at(-1)).toMatchObject({ type: 'ai', isCrisis: true });
+  });
+
+  it('never asks the AI about a clear crisis message', async () => {
+    signedIn();
+    const askAI = vi.spyOn(server.control, 'askAI');
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    sendChat('I want to die');
+    await act(async () => {});
+    expect(askAI).not.toHaveBeenCalled();
+  });
+
+  it('offers to try again when there is no reply', async () => {
+    const account = signedIn();
+    server.control.askAI = async () => {
+      throw new Error("I couldn't reply just now.");
+    };
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    sendChat('hello');
+    expect((await screen.findByRole('alert')).textContent).toContain("I couldn't reply just now.");
+    expect(within(screen.getByRole('alert')).getByRole('link', { name: 'crisis support' })).toBeTruthy();
+    server.control.askAI = async () => ({ content: 'Back again', isCrisis: false });
+    fireEvent.click(button('Try again'));
+    expect(await screen.findByText('Back again')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(account.data.chatHistory.map(m => m.content)).toEqual(['hello', 'Back again']);
+  });
+
+  it('drops a reply still arriving when the person signs out', async () => {
+    const account = signedIn();
+    let finish!: () => void;
+    let signal!: AbortSignal;
+    server.control.askAI = async (_conversation, _onProgress, given) => {
+      signal = given;
+      await new Promise<void>(resolve => (finish = resolve));
+      return { content: 'Too late', isCrisis: false };
+    };
+    renderApp('/chat');
+    await pageTitle('AI Companion Chat');
+    sendChat('hello');
+    await act(async () => {});
+    fireEvent.click(button('Sign Out'));
+    await screen.findByRole('button', { name: 'Sign In' });
+    expect(signal.aborted).toBe(true);
+    await act(async () => finish());
+    expect(account.data.chatHistory.map(m => m.content)).toEqual(['hello']);
+  });
+
+  it('shares moods only after being asked to', async () => {
+    const account = signedIn();
+    renderApp('/chat');
+    const choice = (await screen.findByRole('checkbox', { name: /share my mood check-ins/ })) as HTMLInputElement;
+    expect(choice.checked).toBe(false);
+    fireEvent.click(choice);
+    await waitFor(() => expect(choice.checked).toBe(true));
+    expect(account.user.sharesMoodsWithAI).toBe(true);
   });
 });
 

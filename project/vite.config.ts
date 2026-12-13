@@ -20,6 +20,10 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: { name: 'functions', include: ['supabase/functions/**/*.test.ts'], environment: 'node' },
+      },
+      {
+        extends: true,
         test: { name: 'database', include: ['supabase/tests/**/*.test.ts'], environment: 'node' },
       },
     ],

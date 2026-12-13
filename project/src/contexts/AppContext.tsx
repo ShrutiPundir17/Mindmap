@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as backend from '../lib/backend';
 import { bestStreak, currentStreak } from '../lib/habits';
 import { useToday } from '../lib/useToday';
+import { useChat } from './useChat';
 import type { ChatMessage, Habit, MoodEntry, UserData } from '../lib/types';
 
 // A habit plus what its completions mean today. Never saved.
@@ -21,7 +22,7 @@ interface AppContextType {
   addMoodEntry: (mood: string, intensity: number, notes: string) => Promise<boolean>;
   addHabit: (habit: Omit<Habit, 'id' | 'completions'>) => Promise<boolean>;
   toggleHabit: (habitId: string) => Promise<void>;
-  addChatMessages: (messages: ChatMessage[]) => Promise<void>;
+  chat: ReturnType<typeof useChat>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -130,6 +131,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const chat = useChat(data.chatHistory, addChatMessages);
+
   return (
     <AppContext.Provider
       value={{
@@ -140,7 +143,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         addMoodEntry,
         addHabit,
         toggleHabit,
-        addChatMessages,
+        chat,
       }}
     >
       {children}

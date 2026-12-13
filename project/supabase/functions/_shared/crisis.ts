@@ -1,11 +1,12 @@
-import { normalise } from './text';
+import { normalise } from './text.ts';
 
 // Phrases that suggest someone may be thinking about suicide or self-harm.
 // Matched against normalised text: lowercase, no apostrophes or punctuation.
 //
 // This deliberately over-matches. Showing hotlines to someone who did not need
 // them is harmless; missing someone who did is not. It is a keyword check, not
-// a clinical assessment, and it only understands English.
+// a clinical assessment, and it only understands English. The AI is also asked to
+// flag what this misses, but this check never depends on the AI being available.
 const CRISIS_PATTERNS: RegExp[] = [
   /\bsuicid(e|al)\b/,
   /\b(kill|killing|hang|hanging|shoot|shooting|drown|drowning) (myself|my self)\b/,
@@ -40,3 +41,7 @@ export function detectCrisis(message: string): boolean {
   const text = normalise(message);
   return CRISIS_PATTERNS.some(pattern => pattern.test(text));
 }
+
+// Shown with the hotlines. Fixed text, so it never depends on the AI.
+export const CRISIS_REPLY =
+  "I'm really glad you told me. It sounds like you may be in a lot of pain right now, and you deserve support from a real person. I'm an automated companion, so I can't give you the help you need in a crisis, but the people below can, and they want to hear from you.\n\nIf you are in immediate danger, please call your local emergency number now. If you can, move away from anything you could use to hurt yourself and stay near someone you trust.";

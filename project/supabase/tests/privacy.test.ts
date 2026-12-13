@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const migration = readFileSync('supabase/migrations/20261213000000_initial_schema.sql', 'utf8');
+const FOLDER = 'supabase/migrations';
+const migrations = readdirSync(FOLDER).sort().map(name => readFileSync(`${FOLDER}/${name}`, 'utf8'));
 const ASHA = '00000000-0000-4000-8000-00000000000a';
 const BEN = '00000000-0000-4000-8000-00000000000b';
 const TABLES = ['profiles', 'moods', 'habits', 'habit_completions', 'chat_messages'];
@@ -34,7 +35,7 @@ async function as(user: string | null, sql: string) {
 beforeEach(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
-  await db.exec(migration);
+  for (const migration of migrations) await db.exec(migration);
   await db.query(`insert into auth.users values ($1, '{"name":"Asha"}'), ($2, '{}')`, [ASHA, BEN]);
   await as(ASHA, `insert into moods (mood, intensity, notes) values ('sad', 7, 'private')`);
   await as(ASHA, `insert into habits (id, name, category) values ('${ASHA}', 'Walk', 'exercise')`);
@@ -48,8 +49,8 @@ describe('privacy rules', () => {
       `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`
     );
     const all = await db.query(`select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    expect(rows.map(r => r.relname).sort()).toEqual([...TABLES].sort());
-    expect(all.rows).toHaveLength(TABLES.length);
+    expect(rows.map(r => r.relname).sort()).toEqual([...TABLES, 'ai_requests'].sort());
+    expect(all.rows).toHaveLength(TABLES.length + 1);
   });
 
   it.each(TABLES)('%s: owner sees their row, others do not, signed-out is refused', async table => {
@@ -116,4 +117,50 @@ describe('accounts', () => {
   it('refuses account deletion when signed out', async () => {
     await expect(as(null, `select delete_my_account()`)).rejects.toThrow(/permission denied/);
   });
+});
+
+describe('AI chat', () => {
+  const claim = async (user: string | null) => (await as(user, `select claim_ai_reply() as result`)).rows[0].result;
+  const addRequests = (user: string | null, count: number, age: string) =>
+    db.query(`insert into ai_requests (user_id, created_at) select $1, now() - $2::interval from generate_series(1, $3)`, [user, age, count]);
+
+  it('shares moods only once someone turns it on, for themselves', async () => {
+    const shared = async (user: string) => (await as(user, `select share_moods_with_ai as on from profiles`)).rows;
+    expect(await shared(ASHA)).toEqual([{ on: false }]);
+    await as(BEN, `update profiles set share_moods_with_ai = true`);
+    expect(await shared(BEN)).toEqual([{ on: true }]);
+    expect(await shared(ASHA)).toEqual([{ on: false }]);
+  });
+
+  it('refuses people who are not signed in', async () => {
+    await expect(claim(null)).rejects.toThrow(/permission denied/);
+  });
+
+  it('slows down a burst, for that person only', async () => {
+    for (let i = 0; i < 8; i++) expect(await claim(ASHA)).toBe('ok');
+    expect(await claim(ASHA)).toBe('slow_down');
+    expect(await claim(BEN)).toBe('ok');
+  });
+
+  it('has a daily limit that clears after a day', async () => {
+    await addRequests(ASHA, 60, '23 hours');
+    expect(await claim(ASHA)).toBe('daily_limit');
+    await db.exec(`update ai_requests set created_at = now() - interval '25 hours'`);
+    expect(await claim(ASHA)).toBe('ok');
+    expect((await db.query(`select 1 from ai_requests`)).rows).toHaveLength(1); // Old rows are removed.
+  });
+
+  it('has a limit for everyone together, which deleting an account does not reset', async () => {
+    await addRequests(null, 395, '2 hours');
+    for (let i = 0; i < 5; i++) expect(await claim(ASHA)).toBe('ok');
+    await as(ASHA, `select delete_my_account()`);
+    expect(await claim(BEN)).toBe('busy');
+  });
+
+  it.each(['select * from ai_requests', 'delete from ai_requests', 'insert into ai_requests default values'])(
+    'keeps its records out of reach: %s',
+    async sql => {
+      await expect(as(ASHA, sql)).rejects.toThrow(/permission denied/);
+    }
+  );
 });

@@ -3,6 +3,7 @@ export interface User {
   email: string;
   name: string;
   avatar: string;
+  sharesMoodsWithAI: boolean; // Their choice. Off unless they turn it on.
   joinedDate: Date;
 }
 

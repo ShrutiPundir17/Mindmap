@@ -1,4 +1,6 @@
-import type { AuthError, Session } from '@supabase/supabase-js';
+import { FunctionsHttpError, type AuthError, type Session } from '@supabase/supabase-js';
+import type { ChatRefusal } from '../../supabase/functions/_shared/chat';
+import { readReply, recentTurns, type ChatReply } from './chatReply';
 import { emailLinkFailed, openedFromPasswordReset, supabase } from './supabase';
 import type { ChatMessage, Habit, MoodEntry, User, UserData } from './types';
 
@@ -103,13 +105,17 @@ async function fetchAll<Row>(
 }
 
 export async function fetchProfile(user: SessionUser): Promise<User> {
-  const result = await supabase.from('profiles').select('name, avatar').eq('id', user.id).single();
+  const result = await supabase.from('profiles').select('name, avatar, share_moods_with_ai').eq('id', user.id).single();
   check(result);
-  return { ...user, name: result.data!.name, avatar: result.data!.avatar };
+  const { name, avatar, share_moods_with_ai } = result.data!;
+  return { ...user, name, avatar, sharesMoodsWithAI: share_moods_with_ai };
 }
 
-export async function updateProfile(userId: string, changes: { name?: string; avatar?: string }) {
-  check(await supabase.from('profiles').update(changes).eq('id', userId));
+export type ProfileChanges = Partial<Pick<User, 'name' | 'avatar' | 'sharesMoodsWithAI'>>;
+
+export async function updateProfile(userId: string, { sharesMoodsWithAI, ...changes }: ProfileChanges) {
+  // Anything left undefined is not sent, so it stays as it was.
+  check(await supabase.from('profiles').update({ ...changes, share_moods_with_ai: sharesMoodsWithAI }).eq('id', userId));
 }
 
 export async function fetchData(): Promise<UserData> {
@@ -182,6 +188,33 @@ export async function saveMessages(messages: ChatMessage[]) {
     })),
     SKIP_EXISTING
   ));
+}
+
+// AI chat -------------------------------------------------------------------
+
+const REFUSAL_MESSAGES: Partial<Record<ChatRefusal, string>> = {
+  signed_out: 'Please sign out and in again to keep chatting.',
+  slow_down: 'That was a lot of messages at once. Wait a minute, then try again.',
+  daily_limit: "You've reached today's limit for AI replies. You can chat again tomorrow.",
+  busy: 'The AI companion has reached its limit for today. Please try again tomorrow.',
+};
+const NO_REPLY = "I couldn't reply just now. Check your connection and try again.";
+
+// Asks the AI to answer the last message. Reports the reply as it grows.
+export async function fetchReply(
+  conversation: ChatMessage[],
+  onProgress: (partial: ChatReply) => void,
+  signal: AbortSignal
+): Promise<ChatReply> {
+  const { data, error } = await supabase.functions.invoke('chat', { body: { turns: recentTurns(conversation) }, signal });
+  if (error) {
+    const refusal = error instanceof FunctionsHttpError ? await error.context.json().catch(() => null) : null;
+    throw new Error(REFUSAL_MESSAGES[refusal?.error as ChatRefusal] ?? NO_REPLY);
+  }
+
+  const reply = await readReply(data.body, onProgress).catch(() => null);
+  if (!reply) throw new Error(NO_REPLY);
+  return reply;
 }
 
 // Permanently deletes the signed-in person's account and everything they saved.
