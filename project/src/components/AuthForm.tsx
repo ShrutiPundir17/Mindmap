@@ -8,14 +8,15 @@ import { MIN_PASSWORD } from './ResetPassword';
 import { Eye, EyeOff } from 'lucide-react';
 import { moodOptions } from '../lib/moods';
 import { prefersStillness } from '../lib/shader';
-import Orb from './Orb';
+import Figure from './Figure';
+import MoodDot from './MoodDot';
 import Sky from './Sky';
 
 const FEELINGS = ['good', 'sad', 'happy', 'stressed', 'okay', 'anxious', 'ecstatic', 'down'].map(
   name => moodOptions.find(mood => mood.name === name)!
 );
 
-// The orb moves from one feeling to the next, to show what the app is about.
+// The figure moves from one feeling to the next, to show what the app is about.
 function Intro() {
   const [turn, setTurn] = useState(0);
   const { name, color, value } = FEELINGS[turn % FEELINGS.length];
@@ -27,14 +28,16 @@ function Intro() {
   }, []);
 
   return (
-    <div className="auth-intro">
-      <Orb className="auth-orb" score={value} intensity={6} />
-      <h1 className="display">MindMate</h1>
-      <p className="sr-only">A place for whatever you feel today.</p>
-      <p className="auth-feeling" aria-hidden="true">
-        Today feels <span key={name} style={{ '--mood': color } as CSSProperties}>{name}</span>
-      </p>
-    </div>
+    <>
+      <Figure className="stage-figure" score={value} zoom={1.5} lift={0.06} glow={0.7} />
+      <div className="stage-text">
+        <p className="brand"><MoodDot score={value} size={26} />MindMate</p>
+        <h1 className="display">A place for how you feel</h1>
+        <p className="auth-feeling" aria-hidden="true">
+          Today feels <span key={name} style={{ '--mood': color } as CSSProperties}>{name}</span>
+        </p>
+      </div>
+    </>
   );
 }
 
@@ -107,10 +110,10 @@ export default function AuthForm() {
 
   return (
     <>
-      <Sky score={8} />
-      <main className="auth">
+      <Sky />
+      <main className="stage auth">
         <Intro />
-        <div className="card auth-form">
+        <div className="card stage-panel auth-form">
           {error && <p role="alert" className="alert">{error}</p>}
           {notice && <p role="status" className="notice">{notice}</p>}
           {!notice && hasBrowserAccount() && (

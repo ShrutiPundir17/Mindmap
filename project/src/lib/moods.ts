@@ -1,16 +1,16 @@
-// Best to worst. Colours run from warm to cool, and stay readable on the
-// app's dark surfaces.
+// Best to worst. Colours run from warm to cool, and stay visible as lines and
+// dots on the app's pale glass.
 export const moodOptions = [
-  { name: 'ecstatic', color: '#ff9d7a', value: 10 },
-  { name: 'happy', color: '#ffbf6e', value: 9 },
-  { name: 'good', color: '#dcd67c', value: 8 },
-  { name: 'okay', color: '#8fd99e', value: 7 },
-  { name: 'meh', color: '#58cdb2', value: 6 },
-  { name: 'down', color: '#4cc0cf', value: 5 },
-  { name: 'sad', color: '#4fb0e6', value: 4 },
-  { name: 'anxious', color: '#649df2', value: 3 },
-  { name: 'stressed', color: '#7c8cf3', value: 2 },
-  { name: 'terrible', color: '#9486ee', value: 1 },
+  { name: 'ecstatic', color: '#e2553d', value: 10 },
+  { name: 'happy', color: '#d06c0c', value: 9 },
+  { name: 'good', color: '#a07e00', value: 8 },
+  { name: 'okay', color: '#4b9338', value: 7 },
+  { name: 'meh', color: '#12917a', value: 6 },
+  { name: 'down', color: '#0b8aa3', value: 5 },
+  { name: 'sad', color: '#1a7fd0', value: 4 },
+  { name: 'anxious', color: '#3f6be8', value: 3 },
+  { name: 'stressed', color: '#6a54e0', value: 2 },
+  { name: 'terrible', color: '#8a45cf', value: 1 },
 ];
 
 export function findMood(name: string) {

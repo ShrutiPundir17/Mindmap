@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
-import { Activity, Check, Download, Flame, Heart, Pencil, Sprout, Sun, Trash2 } from 'lucide-react';
+import { Activity, Check, Download, Flame, Heart, LogOut, Pencil, Sprout, Sun, Trash2 } from 'lucide-react';
 import Avatar, { AVATARS } from '../components/Avatar';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { LIMITS } from '../lib/types';
 
 export default function Profile() {
   const { state, setError } = useApp();
-  const { state: authState, updateProfile, deleteAccount } = useAuth();
+  const { state: authState, updateProfile, deleteAccount, logout } = useAuth();
   const { moods, habits } = state;
   const user = authState.user!;
   const [activeTab, setActiveTab] = useState('profile');
@@ -50,6 +50,9 @@ export default function Profile() {
     link.click();
     URL.revokeObjectURL(url);
   };
+
+  const signOut = () =>
+    logout().catch(() => setError("You're still signed in. Check your connection and try again."));
 
   const confirmDelete = async () => {
     try {
@@ -123,6 +126,10 @@ export default function Profile() {
           </div>
           <p>Here since {format(user.joinedDate, 'MMMM yyyy')}</p>
         </div>
+        <button className="btn btn-secondary" onClick={signOut}>
+          <LogOut size={18} aria-hidden="true" />
+          Sign Out
+        </button>
       </header>
 
       <div className="tabs" role="group" aria-label="Parts of your profile">

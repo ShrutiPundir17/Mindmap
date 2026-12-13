@@ -1,80 +1,44 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Heart, Home, LifeBuoy, MessageCircle, Target, Users } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import { averageMoodScore } from '../lib/moods';
+import Avatar from './Avatar';
 import CareNotice from './CareNotice';
 import ImportPrompt from './ImportPrompt';
-import Avatar from './Avatar';
 import MoodDot from './MoodDot';
 import Sky from './Sky';
-import { averageMoodScore } from '../lib/moods';
-import { Home, MessageCircle, Heart, LifeBuoy, LogOut, Menu, Target, User, Users, X } from 'lucide-react';
-
-interface LayoutProps {
-  children: ReactNode;
-}
 
 const navItems = [
   { path: '/', icon: Home, label: 'Home' },
   { path: '/mood', icon: Heart, label: 'Mood' },
   { path: '/habits', icon: Target, label: 'Habits' },
   { path: '/chat', icon: MessageCircle, label: 'Chat' },
-  { path: '/support', icon: Users, label: 'Support rooms' },
-  { path: '/profile', icon: User, label: 'Profile' },
+  { path: '/support', icon: Users, label: 'Rooms' },
 ];
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
-const OTHER_TITLES: Record<string, string> = { '/privacy': 'Privacy policy', '/emergency': 'Crisis support' };
-
-// Tells a card where the pointer is, so that its edge can catch the light.
-const lightEdge = (e: PointerEvent) => {
-  const card = (e.target as Element).closest<HTMLElement>('.card');
-  if (!card) return;
-  const { left, top } = card.getBoundingClientRect();
-  card.style.setProperty('--x', `${e.clientX - left}px`);
-  card.style.setProperty('--y', `${e.clientY - top}px`);
+const OTHER_TITLES: Record<string, string> = {
+  '/profile': 'Profile',
+  '/privacy': 'Privacy policy',
+  '/emergency': 'Crisis support',
 };
 
-export default function Layout({ children }: LayoutProps) {
+// Two fine lines that cross at the pointer.
+const followPointer = (e: PointerEvent<HTMLElement>) => {
+  e.currentTarget.style.setProperty('--x', `${e.clientX}px`);
+  e.currentTarget.style.setProperty('--y', `${e.clientY}px`);
+};
+
+export default function Layout({ children }: { children: ReactNode }) {
   const location = useLocation();
-  const { state: authState, logout } = useAuth();
+  const { state: authState } = useAuth();
   const { state, error, setError } = useApp();
   const at = navItems.findIndex(({ path }) => path === location.pathname);
+  const isCrisisPage = location.pathname === '/emergency';
   const skyScore = averageMoodScore(state.moods.filter(({ timestamp }) => Date.now() - timestamp.getTime() < WEEK)) ?? 7;
-
-  const handleLogout = () =>
-    logout().catch(() => setError("You're still signed in. Check your connection and try again."));
-
-  // On small screens the menu is a drawer. It belongs to the page it was opened
-  // on, so going anywhere else closes it.
-  const [menuPage, setMenuPage] = useState<string | null>(null);
-  const isMenuOpen = menuPage === location.key;
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLElement>(null);
   const main = useRef<HTMLElement>(null);
-
-  const closeMenu = () => {
-    setMenuPage(null);
-    menuButton.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!isMenuOpen) return;
-    menu.current?.focus();
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeMenu();
-    };
-    // The drawer does not exist on wide screens.
-    const handleResize = () => {
-      if (window.innerWidth > 1024) setMenuPage(null);
-    };
-    window.addEventListener('keydown', handleKey);
-    window.addEventListener('resize', handleResize);
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [isMenuOpen]);
 
   useEffect(() => {
     const title = navItems.find(({ path }) => path === location.pathname)?.label ?? OTHER_TITLES[location.pathname];
@@ -90,82 +54,54 @@ export default function Layout({ children }: LayoutProps) {
     main.current?.focus({ preventScroll: true });
   }, [location.pathname]);
 
-  // Keeps the keyboard and screen readers inside the open drawer.
-  const behindMenu = isMenuOpen ? { inert: '' } : {};
-
   return (
-    <div onPointerMove={lightEdge}>
+    <div onPointerMove={followPointer}>
       {/* Crisis support stays still and plain. */}
-      {location.pathname !== '/emergency' && <Sky score={skyScore} />}
-      <a href="#main" className="skip-link" {...behindMenu}>Skip to main content</a>
+      {!isCrisisPage && (
+        <>
+          <Sky score={skyScore} />
+          <div className="crosshair" aria-hidden="true" />
+        </>
+      )}
+      <a href="#main" className="skip-link">Skip to main content</a>
 
-      <header className="topbar" {...behindMenu}>
-        <button
-          ref={menuButton}
-          className="btn btn-ghost icon-btn"
-          aria-label="Open menu"
-          aria-expanded={isMenuOpen}
-          aria-controls="menu"
-          onClick={() => setMenuPage(location.key)}
-        >
-          <Menu size={24} aria-hidden="true" />
-        </button>
-        <strong>MindMate</strong>
-        <Link to="/emergency" className="btn btn-sm btn-crisis">
-          <LifeBuoy size={16} aria-hidden="true" />
-          Crisis support
-        </Link>
-      </header>
-      {isMenuOpen && <div className="menu-overlay" onClick={closeMenu} />}
-
-      <nav id="menu" ref={menu} tabIndex={-1} aria-label="Main" className={`sidebar${isMenuOpen ? ' is-open' : ''}`}>
-        <button className="btn btn-ghost icon-btn menu-close" aria-label="Close menu" onClick={closeMenu}>
-          <X size={24} aria-hidden="true" />
-        </button>
-
-        <p className="brand">
-          <MoodDot score={skyScore} size={30} />
+      <header className="topbar">
+        <Link to="/" className="brand">
+          <MoodDot score={skyScore} size={26} />
           MindMate
-        </p>
-
-        <ul className="nav">
-          {at >= 0 && <li className="nav-pill" aria-hidden="true" style={{ '--at': at } as CSSProperties} />}
-          {navItems.map(({ path, icon: Icon, label }, i) => (
-            <li key={path}>
-              <Link to={path} className="nav-link" aria-current={i === at ? 'page' : undefined}>
-                <Icon size={20} aria-hidden="true" />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-
-        <div className="sidebar-foot">
-          <Link
-            to="/emergency"
-            className="btn btn-crisis"
-            aria-current={location.pathname === '/emergency' ? 'page' : undefined}
-          >
+        </Link>
+        <nav aria-label="Main" className="nav">
+          <ul>
+            {at >= 0 && <li className="nav-pill" aria-hidden="true" style={{ '--at': at } as CSSProperties} />}
+            {navItems.map(({ path, icon: Icon, label }, i) => (
+              <li key={path}>
+                <Link to={path} className="nav-link" aria-current={i === at ? 'page' : undefined}>
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="topbar-end">
+          <Link to="/emergency" className="btn btn-crisis" aria-current={isCrisisPage ? 'page' : undefined}>
             <LifeBuoy size={18} aria-hidden="true" />
             Crisis support
           </Link>
           {authState.user && (
-            <div className="me">
-              <Avatar avatar={authState.user.avatar} name={authState.user.name} />
-              <div className="grow">
-                <p>{authState.user.name}</p>
-                <p title={authState.user.email}>{authState.user.email}</p>
-              </div>
-            </div>
+            <Link
+              to="/profile"
+              className="me"
+              aria-label="Profile"
+              aria-current={location.pathname === '/profile' ? 'page' : undefined}
+            >
+              <Avatar avatar={authState.user.avatar} name={authState.user.name} size={40} />
+            </Link>
           )}
-          <button onClick={handleLogout} className="nav-link">
-            <LogOut size={20} aria-hidden="true" />
-            Sign Out
-          </button>
         </div>
-      </nav>
+      </header>
 
-      <main id="main" ref={main} tabIndex={-1} className="main" {...behindMenu}>
+      <main id="main" ref={main} tabIndex={-1} className="main">
         {error && (
           <div role="alert" className="alert">
             {error}

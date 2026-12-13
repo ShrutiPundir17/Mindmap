@@ -4,7 +4,7 @@ import DeleteButton from '../components/DeleteButton';
 import HabitInsights from '../components/HabitInsights';
 import MoodChart from '../components/MoodChart';
 import MoodDot from '../components/MoodDot';
-import Orb from '../components/Orb';
+import Figure from '../components/Figure';
 import { useApp } from '../contexts/AppContext';
 import { findMood, moodOptions } from '../lib/moods';
 import { LIMITS } from '../lib/types';
@@ -48,8 +48,8 @@ export default function MoodTracker() {
   return (
     <div className="page">
       <form className="picker" onSubmit={handleSubmit}>
-        <div className="picker-orb">
-          <Orb score={findMood(shown)?.value ?? 7} intensity={shown ? intensity : 3} />
+        <div className="picker-figure">
+          <Figure score={findMood(shown)?.value ?? 7} zoom={1.5} lift={0.06} glow={shown ? 0.25 + intensity * 0.09 : 0.3} />
           <p className="picker-name" key={shown} aria-hidden="true">{shown}</p>
         </div>
         <div className="picker-controls">
