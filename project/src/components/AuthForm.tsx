@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import * as backend from '../lib/backend';
 import { hasBrowserAccount } from '../lib/browserData';
+import { MIN_AGE } from '../lib/policy';
+import CareNotice from './CareNotice';
 import { MIN_PASSWORD } from './ResetPassword';
 import { Brain, Mail, Lock, User, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
@@ -121,7 +124,7 @@ export default function AuthForm() {
             fontSize: 'var(--font-size-base)',
             margin: 0,
           }}>
-            Your AI-powered wellness companion
+            Your wellness companion
           </p>
         </div>
 
@@ -340,6 +343,16 @@ export default function AuthForm() {
             </div>
           )}
 
+          {mode === 'signup' && (
+            <label style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-6)', fontSize: 'var(--font-size-sm)' }}>
+              <input type="checkbox" required style={{ width: '20px', height: '20px', flexShrink: 0, accentColor: 'var(--primary-600)' }} />
+              <span>
+                I'm {MIN_AGE} or over, and I agree that MindMate stores what I choose to save, including about my
+                health, as the <Link to="/privacy" target="_blank" style={{ color: 'var(--primary-700)' }}>privacy policy</Link> describes.
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
             disabled={isBusy}
@@ -378,6 +391,11 @@ export default function AuthForm() {
               Forgot your password?
             </button>
           )}
+        </div>
+
+        <div className="footer" style={{ marginTop: 'var(--space-6)' }}>
+          <CareNotice />
+          <Link to="/privacy">Privacy policy</Link>
         </div>
       </div>
     </main>

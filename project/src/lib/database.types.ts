@@ -156,6 +156,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      report_error: {
+        Args: {
+          app_version: string
+          error_kind: string
+          error_page: string
+          error_place: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

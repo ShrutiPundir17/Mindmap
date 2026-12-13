@@ -1,8 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const migration = readFileSync('supabase/migrations/20261213000000_initial_schema.sql', 'utf8');
+// In order, as they are applied to the real database.
+const migrations = readdirSync('supabase/migrations').sort().map(file => readFileSync(`supabase/migrations/${file}`, 'utf8'));
 const ASHA = '00000000-0000-4000-8000-00000000000a';
 const BEN = '00000000-0000-4000-8000-00000000000b';
 const TABLES = ['profiles', 'moods', 'habits', 'habit_completions', 'chat_messages'];
@@ -34,7 +35,7 @@ async function as(user: string | null, sql: string) {
 beforeEach(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
-  await db.exec(migration);
+  for (const migration of migrations) await db.exec(migration);
   await db.query(`insert into auth.users values ($1, '{"name":"Asha"}'), ($2, '{}')`, [ASHA, BEN]);
   await as(ASHA, `insert into moods (mood, intensity, notes) values ('sad', 7, 'private')`);
   await as(ASHA, `insert into habits (id, name, category) values ('${ASHA}', 'Walk', 'exercise')`);
@@ -48,8 +49,8 @@ describe('privacy rules', () => {
       `select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and relrowsecurity`
     );
     const all = await db.query(`select 1 from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r'`);
-    expect(rows.map(r => r.relname).sort()).toEqual([...TABLES].sort());
-    expect(all.rows).toHaveLength(TABLES.length);
+    expect(rows.map(r => r.relname).sort()).toEqual([...TABLES, 'app_errors'].sort());
+    expect(all.rows).toHaveLength(TABLES.length + 1);
   });
 
   it.each(TABLES)('%s: owner sees their row, others do not, signed-out is refused', async table => {
@@ -115,5 +116,40 @@ describe('accounts', () => {
 
   it('refuses account deletion when signed out', async () => {
     await expect(as(null, `select delete_my_account()`)).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe('error counts', () => {
+  const report = (kind: string, { page = '/mood', place = 'index-aB_3.js:1:2345', version = 'abc1234' } = {}) =>
+    as(null, `select report_error('${kind}', '${page}', '${place}', '${version}')`);
+  const saved = async () => (await db.query<Record<string, unknown>>('select * from app_errors order by kind')).rows;
+
+  it('adds up the same error, signed in or not', async () => {
+    await report('TypeError');
+    await as(ASHA, `select report_error('TypeError', '/mood', 'index-aB_3.js:1:2345', 'abc1234')`);
+    expect(await saved()).toMatchObject([{ kind: 'TypeError', page: '/mood', place: 'index-aB_3.js:1:2345' }]);
+    expect(Number((await saved())[0].count)).toBe(2);
+  });
+
+  it('refuses anything that could be something a person wrote', async () => {
+    await report('I feel sad');
+    await report('TypeError', { page: '/mood?note=sad' });
+    await report('TypeError', { place: 'my notes' });
+    await report('TypeError', { version: 'asha@example.com' });
+    await as(null, `select report_error(null, '/mood', '', 'abc')`);
+    expect(await saved()).toEqual([]);
+  });
+
+  it('cannot fill the database, and forgets after 90 days', async () => {
+    await db.exec(`insert into app_errors (day, kind, page, place, version) values (current_date - 91, 'Old', '/', '', 'a')`);
+    await db.exec(`insert into app_errors (kind, page, place, version) select 'E' || n, '/', '', 'a' from generate_series(1, 200) n`);
+    await report('OneTooMany');
+    expect(await saved()).toHaveLength(200);
+    expect((await saved()).some(({ kind }) => kind === 'Old' || kind === 'OneTooMany')).toBe(false);
+  });
+
+  it.each([null, ASHA])('cannot be read or written directly (%s)', async user => {
+    await expect(as(user, 'select * from app_errors')).rejects.toThrow(/permission denied/);
+    await expect(as(user, `insert into app_errors (kind, page, place, version) values ('x', '/', '', 'a')`)).rejects.toThrow(/permission denied/);
   });
 });

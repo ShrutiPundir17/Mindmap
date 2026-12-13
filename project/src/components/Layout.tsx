@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import CareNotice from './CareNotice';
 import ImportPrompt from './ImportPrompt';
 import { 
   Home, 
@@ -72,7 +73,8 @@ export default function Layout({ children }: LayoutProps) {
 
   useEffect(() => {
     const page = navItems.find(({ path }) => path === location.pathname);
-    document.title = page ? `${page.label} | MindMate` : 'MindMate';
+    const title = location.pathname === '/privacy' ? 'Privacy policy' : page?.label;
+    document.title = title ? `${title} | MindMate` : 'MindMate';
   }, [location.pathname]);
 
   // Moving to another page starts at its top, for eyes and for screen readers.
@@ -286,6 +288,13 @@ export default function Layout({ children }: LayoutProps) {
         )}
         <ImportPrompt />
         {children}
+        {/* These two fill the screen, and have their own notice. */}
+        {!['/chat', '/support'].includes(location.pathname) && (
+          <footer className="footer">
+            <CareNotice />
+            <Link to="/privacy">Privacy policy</Link>
+          </footer>
+        )}
       </main>
     </div>
   );

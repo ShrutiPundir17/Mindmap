@@ -1,4 +1,5 @@
 import type * as Real from '../lib/backend';
+import { toReport, type ErrorReport } from '../lib/errorReport';
 import type { SessionUser } from '../lib/backend';
 import type { ChatMessage, Habit, MoodEntry, User, UserData } from '../lib/types';
 
@@ -13,12 +14,12 @@ let accounts = new Map<string, Account>();
 let current: Account | null = null;
 let listener: ((user: SessionUser | null, isPasswordReset: boolean) => void) | null = null;
 
-export const control = { isOffline: false, mustConfirmEmail: false, resetEmails: [] as string[] };
+export const control = { isOffline: false, mustConfirmEmail: false, resetEmails: [] as string[], errorReports: [] as ErrorReport[] };
 
 export function reset() {
   accounts = new Map();
   current = null;
-  Object.assign(control, { isOffline: false, mustConfirmEmail: false, resetEmails: [] });
+  Object.assign(control, { isOffline: false, mustConfirmEmail: false, resetEmails: [], errorReports: [] });
 }
 
 export function addAccount(email: string, password = 'password123', data: Partial<UserData> = {}) {
@@ -120,6 +121,10 @@ const fake: typeof Real = {
     await online();
     addNew(current!.data.chatHistory, messages);
   },
+  reportError(error, code) {
+    const report = toReport(error, code);
+    if (report) control.errorReports.push(report);
+  },
   async deleteAccount() {
     await online();
     accounts.delete(current!.user.email);
@@ -130,5 +135,5 @@ const fake: typeof Real = {
 
 export const {
   emailLinkFailed, openedFromPasswordReset, onSessionChange, signUp, signIn, signOut, sendPasswordReset, updatePassword,
-  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, deleteAccount,
+  fetchProfile, updateProfile, fetchData, saveMoods, saveHabits, saveCompletion, saveMessages, deleteAccount, reportError,
 } = fake;
